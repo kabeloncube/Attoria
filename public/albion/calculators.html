@@ -1,14 +1,16 @@
 <!doctype html><html lang="en"><head>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Albion Online livestock and cooking calculators."><meta name="robots" content="index,follow"><meta property="og:title" content="Albion Calculators | Ættoria"><meta property="og:description" content="Plan livestock feeding and compare cooking costs and returns."><title>Albion Calculators | Ættoria</title>  <link rel="stylesheet" href="../assets/css/albion.css"><link rel="stylesheet" href="../assets/css/calculators.css"></head><body id="top">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Albion Online livestock, crop, herb and cooking calculators."><meta name="robots" content="index,follow"><meta property="og:title" content="Albion Calculators | Ættoria"><meta property="og:description" content="Plan livestock, crop and herb returns, and compare cooking costs."><title>Albion Calculators | Ættoria</title>  <link rel="stylesheet" href="../assets/css/albion.css"><link rel="stylesheet" href="../assets/css/calculators.css"></head><body id="top">
 
 
 <header><div class="nav"><div class="brand"><a href="/albion/index.html">⚒ Ættoria · Albion</a></div><nav><ul><li><a href="/albion/index.html">Home</a></li><li><a href="/albion/index.html#main-content">Markets</a></li><li><a href="/albion/pvp-analytics.html">PvP</a></li><li class="nav-dropdown"><a href="#" id="tools-toggle" aria-haspopup="true" aria-expanded="false">Tools ▾</a><ul class="dropdown-menu" id="tools-dropdown" aria-label="Tools submenu"><li><a href="/albion/refining.html">Refining</a></li><li><a href="/albion/crafting.html">Crafting</a></li><li><a href="/albion/calculators.html" aria-current="page">Calculators</a></li></ul></li></ul></nav><a href="/" class="nav-hub-link">← Hub</a></div></header>
-<main class="calculator-page"><div class="calculator-page-header"><h1>Albion Calculators</h1><div class="header-rule"><span>Albion Forge</span></div><p>Plan livestock feeding and compare cooking costs and returns.</p></div>
+<main class="calculator-page"><div class="calculator-page-header"><h1>Albion Calculators</h1><div class="header-rule"><span>Albion Forge</span></div><p>Plan livestock, crops, herbs and cooking costs and returns.</p></div>
 <input class="calculator-tab-toggle" type="radio" name="calculator-tab" id="livestock-tab" checked aria-label="Livestock calculator">
+<input class="calculator-tab-toggle" type="radio" name="calculator-tab" id="crops-tab" aria-label="Crops and herbs calculator">
 <input class="calculator-tab-toggle" type="radio" name="calculator-tab" id="cooking-tab" aria-label="Cooking calculator">
 <div class="tab-bar" role="group" aria-label="Choose calculator">
   <label class="tab-btn" for="livestock-tab">Livestock</label>
+  <label class="tab-btn" for="crops-tab">Crops &amp; Herbs</label>
   <label class="tab-btn" for="cooking-tab">Cooking</label>
 </div>
 
@@ -58,10 +60,44 @@
 
     <div class="totals" id="totals"></div>
 
+    <section class="livestock-offspring" id="livestock-offspring" aria-labelledby="livestock-offspring-title" hidden>
+      <h3 id="livestock-offspring-title">Livestock offspring estimate</h3>
+      <p>Estimated returns without focus, based on the rates provided. Actual returns can vary.</p>
+      <div class="totals" id="livestock-offspring-stats"></div>
+    </section>
+
     <div class="shop" id="shopSection" style="display:none">
       <h3>Shopping list — what to actually buy</h3>
       <div class="shop-grid" id="shopGrid"></div>
     </div>
+
+    <div class="butchering-mode-switch">
+      <label for="butchering-independent"><input type="checkbox" id="butchering-independent"> Buy already-raised animals from the market</label>
+      <span>Use the butchering calculator on its own without the feeding plan above.</span>
+    </div>
+
+    <section class="butchering card" id="butchering-section" aria-labelledby="butchering-title" hidden>
+      <h2 id="butchering-title">Butchering &amp; meat profit</h2>
+      <p class="butchering-intro" id="butchering-intro">This uses the animals and counts in the food calculator above. Enter each young animal’s purchase price, the butchering fee per animal, and the meat’s market sell price. Food costs are calculated from the best feeding option above. Each animal yields 18 meat before the city bonus; output is an expected average and can be fractional. Market tax is not included.</p>
+      <div class="butchering-settings">
+        <label for="butchering-city">Butchering city</label>
+        <select id="butchering-city">
+          <option value="other">Other city — 15% yield</option>
+          <option value="fort-sterling">Fort Sterling — chicken &amp; mutton 21%</option>
+          <option value="thetford">Thetford — pork 21%</option>
+          <option value="martlock">Martlock — beef 21%</option>
+          <option value="bridgewatch">Bridgewatch — goat meat 21%</option>
+          <option value="lymhurst">Lymhurst — goose meat 21%</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table class="butchering-table">
+          <thead><tr><th>Animal</th><th id="butcher-count-heading">Count raised</th><th id="butcher-offspring-rate-heading">Offspring rate</th><th id="butcher-offspring-heading">Expected offspring</th><th id="butcher-animal-cost-heading">Baby animal cost</th><th id="butcher-food-cost-heading">Food cost</th><th>Meat</th><th>Yield</th><th>Expected meat</th><th>Butchering fee each</th><th>Meat price each</th><th>Sales</th><th>Total costs</th><th>Profit / loss</th></tr></thead>
+          <tbody id="butchering-body"></tbody>
+        </table>
+      </div>
+      <div class="butchering-summary" id="butchering-summary" aria-live="polite"></div>
+    </section>
 
     <div class="actions">
       <button class="btn btn-add" id="add-animal-button" type="button">+ Add animal</button>
@@ -79,6 +115,51 @@
     <button class="picker-cancel" id="ls-picker-cancel" type="button">Cancel</button>
   </div>
 </div>
+</div>
+
+<div class="tab-content" id="tab-crops">
+<div class="container">
+  <h1>Albion Crop &amp; Herb Calculator</h1>
+  <p class="subtitle">Estimate planting costs, harvest sales, and whole seeds returned. Seed return estimates use the no-focus rates provided.</p>
+  <div class="card crop-card">
+  <div class="crop-settings">
+    <label class="crop-city-field" for="crop-city">
+      <span>Harvest city</span>
+      <select id="crop-city">
+        <option value="other">Other city — no bonus</option>
+        <option value="fort-sterling">Fort Sterling</option>
+        <option value="lymhurst">Lymhurst</option>
+        <option value="bridgewatch">Bridgewatch</option>
+        <option value="martlock">Martlock</option>
+        <option value="thetford">Thetford</option>
+        <option value="brecilien">Brecilien</option>
+        <option value="caerleon">Caerleon</option>
+      </select>
+    </label>
+    <div class="crop-yield-info">
+      <span>Base harvest per planted seed</span>
+      <strong>9 units</strong>
+      <span class="hint">Gross sales = harvested units × sell price per item. Seed costs and returned seed value are shown separately and are not deducted.</span>
+    </div>
+  </div>
+  <div class="crop-list" id="crop-body"></div>
+  <p class="empty" id="crop-empty">No crops selected yet — click <strong>+ Add crop or herb</strong> to choose from the list.</p>
+  <div class="totals" id="crop-totals"></div>
+  <div class="actions">
+    <button class="btn btn-add" id="add-crop-button" type="button">+ Add crop or herb</button>
+    <button class="btn" id="crop-clear-all" type="button">Clear all</button>
+  </div>
+  </div>
+</div>
+</div>
+
+<div class="overlay" id="crop-overlay">
+  <div class="picker">
+    <h2>Choose a crop or herb</h2>
+    <input class="picker-search" id="crop-picker-search" type="text" placeholder="Search…">
+    <div class="picker-list" id="crop-picker-list"></div>
+    <button class="picker-cancel" id="crop-picker-cancel" type="button">Cancel</button>
+  </div>
 </div>
 
 <div class="tab-content" id="tab-cooking">
@@ -206,6 +287,16 @@ const LS_PRESETS = [
 
 let animals = [];
 let lsNid = 1;
+const BUTCHER_ANIMALS = [
+  {id:'chicken', presetName:'Chicken (Chick)', animal:'Chicken', meat:'Raw Chicken', bonusCity:'fort-sterling', offspringRate:60},
+  {id:'cow', presetName:'Cow (Calf)', animal:'Cow', meat:'Raw Beef', bonusCity:'martlock', offspringRate:93},
+  {id:'sheep', presetName:'Sheep (Lamb)', animal:'Sheep', meat:'Raw Mutton', bonusCity:'fort-sterling', offspringRate:86},
+  {id:'goat', presetName:'Goat (Kid)', animal:'Goat', meat:'Raw Goat', bonusCity:'bridgewatch', offspringRate:72},
+  {id:'goose', presetName:'Goose (Gosling)', animal:'Goose', meat:'Raw Goose', bonusCity:'lymhurst', offspringRate:80},
+  {id:'pig', presetName:'Pig (Piglet)', animal:'Pig', meat:'Raw Pork', bonusCity:'thetford', offspringRate:91},
+];
+let butchering = Object.fromEntries(BUTCHER_ANIMALS.map(a => [a.id, {count:0, animalCost:0, butcherFee:0, meatPrice:0}]));
+let independentButchering = false;
 
 function lsLoad() {
   try {
@@ -214,6 +305,15 @@ function lsLoad() {
       const p = JSON.parse(s);
       animals = p.animals || [];
       lsNid = p.lsNid || animals.length + 1;
+      if (p.butchering && typeof p.butchering === 'object') {
+        for (const item of BUTCHER_ANIMALS) {
+          const saved = p.butchering[item.id];
+          if (saved) butchering[item.id] = {count:Number(saved.count)||0, animalCost:Number(saved.animalCost)||0, butcherFee:Number(saved.butcherFee)||0, meatPrice:Number(saved.meatPrice)||0};
+        }
+      }
+      independentButchering = p.independentButchering === true;
+      document.getElementById('butchering-independent').checked = independentButchering;
+      if (p.butcheringCity) document.getElementById('butchering-city').value = p.butcheringCity;
       if (p.nonfavPrice != null) document.getElementById('nonfavPrice').value = p.nonfavPrice;
       if (p.meatPrice != null) document.getElementById('meatPrice').value = p.meatPrice;
     }
@@ -225,6 +325,9 @@ function lsSave() {
     localStorage.setItem('alb_v4', JSON.stringify({
       animals,
       lsNid,
+      butchering,
+      independentButchering,
+      butcheringCity: document.getElementById('butchering-city').value,
       nonfavPrice: document.getElementById('nonfavPrice').value,
       meatPrice: document.getElementById('meatPrice').value,
     }));
@@ -357,6 +460,169 @@ function upd(id, field, val) {
 function cheapestPrice() { return parseFloat(document.getElementById('nonfavPrice').value) || 0; }
 function meatPrice()    { return parseFloat(document.getElementById('meatPrice').value)    || 0; }
 
+function butcherYield(item) {
+  return document.getElementById('butchering-city').value === item.bonusCity ? 21 : 15;
+}
+
+function getFeedCostPerAnimal(animal) {
+  const fpa = Number(animal.foodPerAnimal)||9;
+  if (animal.anyFood) return fpa * cheapestPrice();
+  if (animal.meatFood) return fpa * meatPrice();
+  if (animal.specialFood) return 0;
+  const favoriteCost = fpa * (Number(animal.price)||0);
+  const nonFavoriteCost = fpa * 2 * cheapestPrice();
+  return Math.min(favoriteCost, nonFavoriteCost);
+}
+
+function renderButchering() {
+  const selected = independentButchering
+    ? BUTCHER_ANIMALS
+    : BUTCHER_ANIMALS.filter(item => animals.some(animal => animal.presetName === item.presetName));
+  const section = document.getElementById('butchering-section');
+  section.hidden = selected.length === 0;
+  document.getElementById('butcher-count-heading').textContent = independentButchering ? 'Count' : 'Count raised';
+  document.getElementById('butcher-offspring-rate-heading').hidden = independentButchering;
+  document.getElementById('butcher-offspring-heading').hidden = independentButchering;
+  document.getElementById('butcher-animal-cost-heading').textContent = independentButchering ? 'Raised animal purchase price' : 'Baby animal cost';
+  document.getElementById('butcher-food-cost-heading').hidden = independentButchering;
+  document.getElementById('butchering-intro').textContent = independentButchering
+    ? 'Enter the count and market cost of each already-raised animal, the butchering fee per animal, and the meat sell price. Feeding costs are not included. Each animal yields 18 meat before the city bonus; output is an expected average and can be fractional. Market tax is not included.'
+    : 'This uses the animals and counts in the food calculator above. Enter each young animal’s purchase price, the butchering fee per animal, and the meat’s market sell price. Food costs are calculated from the best feeding option above. Offspring rates shown are the no-focus estimates you provided; actual returns vary. Returned babies are shown as future value and are not deducted from current meat profit. Each animal yields 18 meat before the city bonus; output is an expected average and can be fractional. Market tax is not included.';
+  if (!selected.length) {
+    document.getElementById('butchering-body').innerHTML = '';
+    document.getElementById('butchering-summary').innerHTML = '';
+    return;
+  }
+  document.getElementById('butchering-body').innerHTML = selected.map(item => {
+    const values = butchering[item.id];
+    return `<tr data-butcher-row="${item.id}">
+      <td>${item.animal}</td>
+      ${independentButchering
+        ? `<td><input class="bt-count" type="number" min="0" step="1" value="${values.count}" aria-label="${item.animal} count to butcher" data-butcher-id="${item.id}" data-butcher-field="count"></td>`
+        : `<td><input class="bt-count" type="number" min="0" step="1" value="${Number(animals.find(animal => animal.presetName === item.presetName)?.count)||0}" aria-label="${item.animal} count raised" data-butcher-id="${item.id}" data-butcher-field="count"></td>`}
+      ${independentButchering ? '' : `<td class="bt-offspring-rate">${item.offspringRate}%</td><td class="bt-offspring"></td>`}
+      <td><input type="number" min="0" step="1" value="${values.animalCost}" aria-label="${independentButchering ? 'Raised' : 'Baby'} ${item.animal} purchase cost each" data-butcher-id="${item.id}" data-butcher-field="animalCost"></td>
+      ${independentButchering ? '' : '<td class="bt-feed-cost"></td>'}
+      <td class="bt-meat">${item.meat}</td>
+      <td class="bt-yield"></td>
+      <td class="bt-quantity"></td>
+      <td><input type="number" min="0" step="1" value="${values.butcherFee}" aria-label="Butchering fee per ${item.animal}" data-butcher-id="${item.id}" data-butcher-field="butcherFee"></td>
+      <td><input type="number" min="0" step="1" value="${values.meatPrice}" aria-label="Sell price per ${item.meat}" data-butcher-id="${item.id}" data-butcher-field="meatPrice"></td>
+      <td class="bt-revenue"></td><td class="bt-total-cost"></td><td class="bt-profit"></td>
+    </tr>`;
+  }).join('');
+  recalcButchering();
+}
+
+function recalcButchering() {
+  let totalAnimals = 0, totalMeat = 0, totalRevenue = 0, totalBabyCost = 0, totalFoodCost = 0, totalButcherCost = 0, totalOffspringValue = 0;
+  const selected = independentButchering
+    ? BUTCHER_ANIMALS
+    : BUTCHER_ANIMALS.filter(item => animals.some(animal => animal.presetName === item.presetName));
+  selected.forEach(item => {
+    const values = butchering[item.id];
+    const raisedAnimal = animals.find(animal => animal.presetName === item.presetName);
+    const count = Math.max(0, Number(independentButchering ? values.count : raisedAnimal?.count)||0);
+    const expectedOffspring = independentButchering ? 0 : Math.floor(count * item.offspringRate / 100);
+    const animalCost = Math.max(0, Number(values.animalCost)||0);
+    const offspringValue = expectedOffspring * animalCost;
+    const butcherFee = Math.max(0, Number(values.butcherFee)||0);
+    const price = Math.max(0, Number(values.meatPrice)||0);
+    const yieldRate = butcherYield(item);
+    const expectedMeat = count * 18 * (1 + yieldRate / 100);
+    const revenue = expectedMeat * price;
+    const babyCost = count * animalCost;
+    const foodCost = independentButchering ? 0 : count * getFeedCostPerAnimal(raisedAnimal);
+    const butcheringCost = count * butcherFee;
+    const totalCost = babyCost + foodCost + butcheringCost;
+    const profit = revenue - totalCost;
+    const row = document.querySelector(`[data-butcher-row="${item.id}"]`);
+    if (row) {
+      const countCell = row.querySelector('.bt-count');
+      if (countCell) countCell.value = count;
+      const offspringCell = row.querySelector('.bt-offspring');
+      if (offspringCell) offspringCell.textContent = expectedOffspring.toLocaleString(undefined,{maximumFractionDigits:2});
+      const foodCostCell = row.querySelector('.bt-feed-cost');
+      if (foodCostCell) foodCostCell.textContent = foodCost.toLocaleString(undefined,{maximumFractionDigits:2});
+      row.querySelector('.bt-yield').textContent = `${yieldRate}%`;
+      row.querySelector('.bt-quantity').textContent = expectedMeat.toLocaleString(undefined,{maximumFractionDigits:2});
+      row.querySelector('.bt-revenue').textContent = revenue.toLocaleString(undefined,{maximumFractionDigits:2});
+      row.querySelector('.bt-total-cost').textContent = totalCost.toLocaleString(undefined,{maximumFractionDigits:2});
+      const profitCell = row.querySelector('.bt-profit');
+      profitCell.textContent = profit.toLocaleString(undefined,{maximumFractionDigits:2});
+      profitCell.classList.toggle('is-profit', profit >= 0);
+      profitCell.classList.toggle('is-loss', profit < 0);
+    }
+    totalAnimals += count; totalMeat += expectedMeat; totalRevenue += revenue;
+    totalBabyCost += babyCost; totalFoodCost += foodCost; totalButcherCost += butcheringCost;
+    totalOffspringValue += offspringValue;
+  });
+  const totalCosts = totalBabyCost + totalFoodCost + totalButcherCost;
+  const totalProfit = totalRevenue - totalCosts;
+  const netWithOffspringValue = totalProfit + totalOffspringValue;
+  const summary = document.getElementById('butchering-summary');
+  const animalCostLabel = independentButchering ? 'Raised animal cost' : 'Baby animal cost';
+  const countLabel = independentButchering ? 'Animals to butcher' : 'Animals raised / butchered';
+  summary.innerHTML = `
+    <div class="bt-stat"><span>${countLabel}</span><strong>${totalAnimals.toLocaleString()}</strong></div>
+    ${independentButchering ? '' : `<div class="bt-stat"><span>Estimated returned baby value</span><strong>${totalOffspringValue.toLocaleString(undefined,{maximumFractionDigits:2})} silver</strong></div>`}
+    <div class="bt-stat"><span>Expected meat</span><strong>${totalMeat.toLocaleString(undefined,{maximumFractionDigits:2})}</strong></div>
+    <div class="bt-stat"><span>Meat sales</span><strong>${totalRevenue.toLocaleString(undefined,{maximumFractionDigits:2})} silver</strong></div>
+    <div class="bt-stat"><span>${animalCostLabel}</span><strong>${totalBabyCost.toLocaleString(undefined,{maximumFractionDigits:2})} silver</strong></div>
+    ${independentButchering ? '' : `<div class="bt-stat"><span>Food cost</span><strong>${totalFoodCost.toLocaleString(undefined,{maximumFractionDigits:2})} silver</strong></div>`}
+    <div class="bt-stat"><span>Butchering fees</span><strong>${totalButcherCost.toLocaleString(undefined,{maximumFractionDigits:2})} silver</strong></div>
+    <div class="bt-stat"><span>Total costs</span><strong>${totalCosts.toLocaleString(undefined,{maximumFractionDigits:2})} silver</strong></div>
+    <div class="bt-stat ${totalProfit >= 0 ? 'is-profit' : 'is-loss'}"><span>Overall profit / loss before market tax</span><strong>${totalProfit.toLocaleString(undefined,{maximumFractionDigits:2})} silver</strong></div>
+    ${independentButchering ? '' : `<div class="bt-stat ${netWithOffspringValue >= 0 ? 'is-profit' : 'is-loss'}"><span>Net result including offspring value</span><strong>${netWithOffspringValue.toLocaleString(undefined,{maximumFractionDigits:2})} silver</strong></div>`}`;
+}
+
+function recalcLivestockOffspring() {
+  const selected = BUTCHER_ANIMALS.filter(item => animals.some(animal => animal.presetName === item.presetName));
+  const section = document.getElementById('livestock-offspring');
+  section.hidden = selected.length === 0;
+  if (!selected.length) {
+    document.getElementById('livestock-offspring-stats').innerHTML = '';
+    return;
+  }
+  let animalCount = 0, offspringCount = 0, nextBatchPurchase = 0;
+  selected.forEach(item => {
+    const animal = animals.find(candidate => candidate.presetName === item.presetName);
+    const count = Math.max(0, Number(animal?.count)||0);
+    const returned = Math.floor(count * item.offspringRate / 100);
+    animalCount += count;
+    offspringCount += returned;
+    nextBatchPurchase += Math.ceil(Math.max(0, count - returned));
+  });
+  document.getElementById('livestock-offspring-stats').innerHTML = `
+    <div class="stat"><div class="stat-label">Expected babies returned</div><div class="stat-val">${offspringCount.toLocaleString()}</div></div>
+    <div class="stat stat-best"><div class="stat-label">Buy for next batch of ${animalCount.toLocaleString()}</div><div class="stat-val">${nextBatchPurchase.toLocaleString()} babies</div></div>`;
+}
+
+document.getElementById('butchering-city').addEventListener('change', () => { lsSave(); recalcButchering(); });
+document.getElementById('butchering-independent').addEventListener('change', e => {
+  independentButchering = e.target.checked;
+  lsSave(); renderButchering();
+});
+document.getElementById('butchering-body').addEventListener('input', e => {
+  const field = e.target.closest('[data-butcher-id]');
+  if (!field) return;
+  const value = Math.max(0, Number(field.value)||0);
+  if (field.dataset.butcherField === 'count' && !independentButchering) {
+    const item = BUTCHER_ANIMALS.find(item => item.id === field.dataset.butcherId);
+    const raisedAnimal = animals.find(animal => animal.presetName === item?.presetName);
+    if (raisedAnimal) {
+      raisedAnimal.count = value;
+      const plannerCount = document.querySelector(`[data-animal-id="${raisedAnimal.id}"][data-animal-field="count"]`);
+      if (plannerCount) plannerCount.value = value;
+    }
+    lsSave(); recalc();
+    return;
+  }
+  const values = butchering[field.dataset.butcherId];
+  values[field.dataset.butcherField] = value;
+  lsSave(); recalcButchering();
+});
+
 // ── Calc ─────────────────────────────────────────────────────────
 function recalc() {
   const cp = cheapestPrice();
@@ -454,10 +720,13 @@ function recalc() {
   } else {
     shopSection.style.display = 'none';
   }
+  recalcLivestockOffspring();
+  recalcButchering();
 }
 
 // ── Render ───────────────────────────────────────────────────────
 function render() {
+  renderButchering();
   const tbody = document.getElementById('tbody');
   const empty = document.getElementById('livestock-empty');
   if (!animals.length) {
@@ -465,6 +734,7 @@ function render() {
     empty.style.display = '';
     document.getElementById('totals').innerHTML = '';
     document.getElementById('shopSection').style.display = 'none';
+    recalcLivestockOffspring();
     return;
   }
   empty.style.display = 'none';
@@ -502,7 +772,12 @@ function render() {
 function lsClearAll() {
   if (!confirm('Remove all animals?')) return;
   animals = []; lsNid = 1;
+  butchering = Object.fromEntries(BUTCHER_ANIMALS.map(a => [a.id, {count:0, animalCost:0, butcherFee:0, meatPrice:0}]));
+  independentButchering = false;
+  document.getElementById('butchering-independent').checked = false;
+  document.getElementById('butchering-city').value = 'other';
   try { localStorage.removeItem('alb_v4'); } catch(e) {}
+  renderButchering();
   render();
 }
 
@@ -511,6 +786,193 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') lsClosePicke
 
 lsLoad();
 render();
+
+// ── Crops and herbs calculator ──
+(() => {
+  const crops = [
+    {id:'carrot',name:'Carrot',group:'Plants',seedRate:0,seedCost:2312},
+    {id:'bean',name:'Beans',group:'Plants',seedRate:33,seedCost:3468},
+    {id:'wheat',name:'Wheat',group:'Plants',seedRate:60,seedCost:5780},
+    {id:'turnip',name:'Turnip',group:'Plants',seedRate:73,seedCost:8670},
+    {id:'cabbage',name:'Cabbage',group:'Plants',seedRate:80,seedCost:11560},
+    {id:'potato',name:'Potato',group:'Plants',seedRate:86,seedCost:17340},
+    {id:'corn',name:'Corn',group:'Plants',seedRate:91,seedCost:26010},
+    {id:'pumpkin',name:'Pumpkin',group:'Plants',seedRate:93,seedCost:34680},
+    {id:'arcane-agaric',name:'Arcane Agaric',group:'Herbs',seedRate:33,seedCost:3468},
+    {id:'brightleaf-comfrey',name:'Brightleaf Comfrey',group:'Herbs',seedRate:60,seedCost:5780},
+    {id:'crenellated-burdock',name:'Crenellated Burdock',group:'Herbs',seedRate:73,seedCost:8670},
+    {id:'dragon-teasel',name:'Dragon Teasel',group:'Herbs',seedRate:80,seedCost:11560},
+    {id:'elusive-foxglove',name:'Elusive Foxglove',group:'Herbs',seedRate:86,seedCost:17340},
+    {id:'firetouched-mullein',name:'Firetouched Mullein',group:'Herbs',seedRate:91,seedCost:26010},
+    {id:'ghoul-yarrow',name:'Ghoul Yarrow',group:'Herbs',seedRate:93,seedCost:34680},
+  ];
+  const cities = ['other','fort-sterling','lymhurst','bridgewatch','martlock','thetford','brecilien','caerleon'];
+  const cityBonuses = {
+    'fort-sterling':['turnip','ghoul-yarrow'],
+    lymhurst:['pumpkin','carrot','crenellated-burdock'],
+    bridgewatch:['bean','dragon-teasel','corn'],
+    martlock:['wheat','potato','elusive-foxglove'],
+    thetford:['arcane-agaric','cabbage','firetouched-mullein'],
+    brecilien:['Plants'],
+    caerleon:['Herbs'],
+  };
+  const cityBonusRate = 0.10;
+  const storageKey = 'alb_crops_v1';
+  let planted = [];
+  let nextId = 1;
+  let selectedCity = 'other';
+  const esc = value => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const formatNumber = value => value.toLocaleString(undefined,{maximumFractionDigits:2});
+  function hasCityBonus(crop) {
+    const bonuses = cityBonuses[selectedCity] || [];
+    return bonuses.includes(crop.id) || bonuses.includes(crop.group);
+  }
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      planted = Array.isArray(saved.items) ? saved.items.filter(item => crops.some(crop => crop.id === item.cropId)) : [];
+      let migratedSeedCosts = false;
+      planted.forEach(item => {
+        const crop = crops.find(candidate => candidate.id === item.cropId);
+        if (item.seedCost === 0) {
+          item.seedCost = crop.seedCost;
+          migratedSeedCosts = true;
+        }
+      });
+      nextId = Number(saved.nextId) || (planted.reduce((max,item) => Math.max(max,Number(item.id)||0),0)+1);
+      selectedCity = cities.includes(saved.city) ? saved.city : 'other';
+      if (migratedSeedCosts) save();
+    } catch(e) { planted = []; selectedCity = 'other'; }
+  }
+  function save() {
+    try { localStorage.setItem(storageKey, JSON.stringify({items:planted,nextId,city:selectedCity})); } catch(e) {}
+  }
+  function openPicker() {
+    document.getElementById('crop-picker-search').value = '';
+    filterPicker('');
+    document.getElementById('crop-overlay').classList.add('open');
+    document.getElementById('crop-picker-search').focus();
+  }
+  function closePicker() { document.getElementById('crop-overlay').classList.remove('open'); }
+  function filterPicker(query) {
+    const needle = query.trim().toLowerCase();
+    const found = crops.filter(crop => crop.name.toLowerCase().includes(needle) || crop.group.toLowerCase().includes(needle));
+    const list = document.getElementById('crop-picker-list');
+    if (!found.length) { list.innerHTML = '<div style="color:#888;font-size:13px;padding:10px">No matches.</div>'; return; }
+    list.innerHTML = ['Plants','Herbs'].map(group => {
+      const groupItems = found.filter(crop => crop.group === group);
+      if (!groupItems.length) return '';
+      return `<div class="crop-picker-group">${group}</div>${groupItems.map(crop => `<button type="button" class="picker-item" data-crop-choice="${crop.id}"><span class="pi-name">${esc(crop.name)}</span><span class="pi-detail">${crop.seedRate}% seed return · ${group}</span></button>`).join('')}`;
+    }).join('');
+  }
+  function addCrop(cropId) {
+    const crop = crops.find(item => item.id === cropId);
+    if (!crop) return;
+    planted.push({id:nextId++,cropId:crop.id,count:1,seedCost:crop.seedCost,sellPrice:0});
+    save(); closePicker(); render();
+  }
+  function render() {
+    const body = document.getElementById('crop-body');
+    const empty = document.getElementById('crop-empty');
+    empty.style.display = planted.length ? 'none' : '';
+    body.innerHTML = planted.map(item => {
+      const crop = crops.find(candidate => candidate.id === item.cropId);
+      return `<article class="crop-row-card" data-crop-row="${item.id}">
+        <header class="crop-row-header">
+          <div><h2 class="crop-name">${esc(crop.name)}</h2><span class="crop-group">${crop.group}</span>${hasCityBonus(crop)?'<span class="crop-bonus">+10% yield</span>':''}</div>
+          <button class="remove-btn" type="button" data-remove-crop="${item.id}" aria-label="Remove ${esc(crop.name)}">✕</button>
+        </header>
+        <div class="crop-input-grid">
+          <label class="crop-field" for="crop-count-${item.id}"><span>Count planted</span><input id="crop-count-${item.id}" type="number" min="0" step="1" value="${item.count}" data-crop-id="${item.id}" data-crop-field="count"></label>
+          <label class="crop-field" for="crop-seed-cost-${item.id}"><span>Seed cost each</span><input id="crop-seed-cost-${item.id}" type="number" min="0" step="1" value="${item.seedCost}" data-crop-id="${item.id}" data-crop-field="seedCost"></label>
+          <label class="crop-field" for="crop-sell-price-${item.id}"><span>Sell price per harvested item</span><input id="crop-sell-price-${item.id}" type="number" min="0" step="1" value="${item.sellPrice}" data-crop-id="${item.id}" data-crop-field="sellPrice"><small>Crop or herb item, not a seed.</small></label>
+        </div>
+        <div class="crop-result-grid" aria-label="${esc(crop.name)} estimated results">
+          <div class="crop-metric"><span>Seed return</span><strong class="crop-rate">${crop.seedRate}%</strong></div>
+          <div class="crop-metric"><span>Seeds returned</span><strong class="crop-returned"></strong></div>
+          <div class="crop-metric"><span>Harvest</span><strong class="crop-harvest"></strong></div>
+          <div class="crop-metric"><span>Sales</span><strong class="crop-sales"></strong></div>
+          <div class="crop-metric"><span>Seed cost</span><strong class="crop-seed-cost"></strong></div>
+          <div class="crop-metric crop-profit-metric"><span>Gross sales (before seed costs)</span><strong class="crop-profit"></strong></div>
+        </div>
+      </article>`;
+    }).join('');
+    recalc();
+  }
+  function recalc() {
+    let countTotal=0, seedTotal=0, harvestTotal=0, seedCostTotal=0, salesTotal=0, seedValueTotal=0;
+    planted.forEach(item => {
+      const crop = crops.find(candidate => candidate.id === item.cropId);
+      const count = Math.max(0,Number(item.count)||0);
+      const seedCost = Math.max(0,Number(item.seedCost)||0);
+      const sellPrice = Math.max(0,Number(item.sellPrice)||0);
+      const returned = Math.floor(count*crop.seedRate/100);
+      const harvest = count*9*(hasCityBonus(crop)?1+cityBonusRate:1);
+      const cost = count*seedCost;
+      const sales = harvest*sellPrice;
+      const profit = sales;
+      const row = document.querySelector(`[data-crop-row="${item.id}"]`);
+      if (row) {
+        row.querySelector('.crop-returned').textContent = returned.toLocaleString();
+        row.querySelector('.crop-harvest').textContent = formatNumber(harvest);
+        row.querySelector('.crop-sales').textContent = `${formatNumber(sales)} s`;
+        row.querySelector('.crop-seed-cost').textContent = `${cost.toLocaleString()} s`;
+        const profitCell = row.querySelector('.crop-profit');
+        profitCell.textContent = `${formatNumber(profit)} s`;
+        profitCell.classList.toggle('is-profit',profit>=0);
+        profitCell.classList.toggle('is-loss',profit<0);
+      }
+      countTotal+=count; seedTotal+=returned; harvestTotal+=harvest;
+      seedCostTotal+=cost; salesTotal+=sales; seedValueTotal+=returned*seedCost;
+    });
+    const currentProfit = salesTotal;
+    const netWithSeeds = salesTotal+seedValueTotal;
+    document.getElementById('crop-totals').innerHTML = planted.length ? `
+      <div class="stat"><div class="stat-label">Seeds planted</div><div class="stat-val">${countTotal.toLocaleString()}</div></div>
+      <div class="stat"><div class="stat-label">Harvest</div><div class="stat-val">${formatNumber(harvestTotal)} units</div></div>
+      <div class="stat"><div class="stat-label">Seeds returned</div><div class="stat-val">${seedTotal.toLocaleString()}</div></div>
+      <div class="stat"><div class="stat-label">Sales</div><div class="stat-val">${formatNumber(salesTotal)} silver</div></div>
+      <div class="stat"><div class="stat-label">Seed costs</div><div class="stat-val">${seedCostTotal.toLocaleString()} silver</div></div>
+      <div class="stat"><div class="stat-label">Gross sales (before seed costs)</div><div class="stat-val">${formatNumber(currentProfit)} silver</div></div>
+      <div class="stat"><div class="stat-label">Returned seed value</div><div class="stat-val">${seedValueTotal.toLocaleString()} silver</div></div>
+      <div class="stat crop-total-net"><div class="stat-label">Gross value + returned seeds</div><div class="stat-val">${formatNumber(netWithSeeds)} silver</div></div>` : '';
+  }
+  document.getElementById('crop-city').addEventListener('change',event=>{
+    selectedCity=event.target.value;
+    save(); render();
+  });
+  document.getElementById('add-crop-button').addEventListener('click',openPicker);
+  document.getElementById('crop-picker-search').addEventListener('input',event=>filterPicker(event.target.value));
+  document.getElementById('crop-picker-list').addEventListener('click',event=>{
+    const choice=event.target.closest('[data-crop-choice]');
+    if(choice) addCrop(choice.dataset.cropChoice);
+  });
+  document.getElementById('crop-picker-cancel').addEventListener('click',closePicker);
+  document.getElementById('crop-overlay').addEventListener('click',event=>{if(event.target===event.currentTarget) closePicker();});
+  document.getElementById('crop-body').addEventListener('input',event=>{
+    const field=event.target.closest('[data-crop-id]');
+    if(!field) return;
+    const item=planted.find(candidate=>candidate.id===Number(field.dataset.cropId));
+    if(!item) return;
+    item[field.dataset.cropField]=Math.max(0,Number(field.value)||0);
+    save(); recalc();
+  });
+  document.getElementById('crop-body').addEventListener('click',event=>{
+    const button=event.target.closest('[data-remove-crop]');
+    if(!button) return;
+    planted=planted.filter(item=>item.id!==Number(button.dataset.removeCrop));
+    save(); render();
+  });
+  document.getElementById('crop-clear-all').addEventListener('click',()=>{
+    if(!planted.length || !confirm('Remove all selected crops and herbs?')) return;
+    planted=[]; save(); render();
+  });
+  document.addEventListener('keydown',event=>{if(event.key==='Escape') closePicker();});
+  load();
+  document.getElementById('crop-city').value=selectedCity;
+  render();
+})();
 
 // ── Cooking JS ──
 const PRESETS = [

@@ -139,15 +139,20 @@
       <!-- Market Recommendations -->
       <div id="market-recommendations" class="market-recommendations" style="display: none;">
         <h3>Market Recommendations</h3>
+        <div id="market-no-activity" style="display: none; text-align: center; padding: 40px;">
+          <h4 style="color: var(--mist);">No Recent Market Activity</h4>
+          <p style="color: var(--mist); margin: 10px 0;">This item hasn't been traded recently, so no market data is available.</p>
+          <p style="color: var(--mist); font-size: 14px;">Try searching for different items or check back later.</p>
+        </div>
         <div class="recommendations-grid">
           <div class="recommendation-card sell-recommendation">
-            <h4>Best Cities to Sell</h4>
+            <h4>Best City to Sell</h4>
             <div class="recommendation-list" id="sell-recommendations">
               <!-- Best sell cities populated by JS -->
             </div>
           </div>
           <div class="recommendation-card buy-recommendation">
-            <h4>Best Cities to Buy</h4>
+            <h4>Best City to Buy</h4>
             <div class="recommendation-list" id="buy-recommendations">
               <!-- Best buy cities populated by JS -->
             </div>
@@ -160,7 +165,7 @@
         <div class="city-card" data-city="Caerleon">
           <div class="city-header">
             <h3>Caerleon</h3>
-            <span class="city-label">Black Market</span>
+            <span class="city-label">Caerleon</span>
           </div>
           <div class="price-display">
             <div class="sell-price">
@@ -417,8 +422,28 @@
         }
 
         function formatItemName(itemId) {
-          // Convert T4_BAG to "Tier 4 Bag" etc.
-          return itemId.replace(/_/g, ' ').replace(/T(\d+)/g, 'Tier $1');
+          const baseItemId = getBaseItemId(itemId).replace(/^T\d+_/, '');
+
+          if (typeof ITEM_MAPPINGS !== 'undefined') {
+            const reverseMatches = Object.entries(ITEM_MAPPINGS)
+              .filter(([, mappedId]) => mappedId === baseItemId)
+              .map(([name]) => name);
+
+            if (reverseMatches.length) {
+              const humanName = reverseMatches.find(name => !name.includes('_SET'))
+                || reverseMatches[0];
+              return toTitleCase(humanName);
+            }
+          }
+
+          return toTitleCase(baseItemId);
+        }
+
+        function toTitleCase(value) {
+          return String(value || '')
+            .replace(/[_]+/g, ' ')
+            .toLowerCase()
+            .replace(/\b\w/g, character => character.toUpperCase());
         }
 
         function getBaseItemId(itemId) {
@@ -439,6 +464,16 @@
           const diffHours = Math.floor(diffMins / 60);
           if (diffHours < 24) return `${diffHours}h ago`;
           return `${Math.floor(diffHours / 24)}d ago`;
+        }
+
+        function hasMarketPrice(price, dateString) {
+          const numericPrice = Number(price);
+          return Number.isFinite(numericPrice)
+            && numericPrice > 0
+            && typeof dateString === 'string'
+            && dateString.trim() !== ''
+            && !dateString.startsWith('0001-01-01')
+            && Number.isFinite(Date.parse(dateString));
         }
 
         // Always show full silver price for accurate player calculations.
@@ -571,9 +606,11 @@
             const enchantNames = ['', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
             displayName += ` (${enchantNames[parseInt(displayEnchantment)]})`;
           }
-          
+
           document.getElementById('item-name').textContent = displayName;
-          document.getElementById('item-tier').textContent = baseItemId;
+          const tierMatch = baseItemId.match(/^T(\d+)/);
+          document.getElementById('item-tier').textContent =
+            tierMatch ? `Tier ${tierMatch[1]}` : 'Unknown Tier';
 
           // Load item icon
           const imgUrl = `https://render.albiononline.com/v1/item/${encodeURIComponent(itemId)}.png?size=128`;
@@ -600,13 +637,15 @@
               const cityName = cityData.city || cityData.location;
               const sellPrice = cityData.sell_price_min;
               const buyPrice = cityData.buy_price_max;
+              const sellDate = cityData.sell_price_min_date;
+              const buyDate = cityData.buy_price_max_date;
 
-              if (sellPrice != null) {
+              if (hasMarketPrice(sellPrice, sellDate)) {
                 sellCities.push({ name: cityName, price: sellPrice });
+                buyCities.push({ name: cityName, price: sellPrice });
                 hasAnyMarketData = true;
               }
-              if (buyPrice != null) {
-                buyCities.push({ name: cityName, price: buyPrice });
+              if (hasMarketPrice(buyPrice, buyDate)) {
                 hasAnyMarketData = true;
               }
             });
@@ -614,28 +653,17 @@
             // Sort for recommendations
             // Best to sell: highest sell prices
             sellCities.sort((a, b) => b.price - a.price);
-            // Best to buy: lowest buy prices
+            // Best to buy: lowest sell-order prices
             buyCities.sort((a, b) => a.price - b.price);
 
             // Display recommendations only if there's actual market data
             if (hasAnyMarketData) {
-              renderRecommendations(sellCities.slice(0, 2), buyCities.slice(0, 2));
+              document.getElementById('market-no-activity').style.display = 'none';
+              document.querySelector('#market-recommendations .recommendations-grid').style.display = 'grid';
+              renderRecommendations(sellCities.slice(0, 1), buyCities.slice(0, 1));
             } else {
-              // Show message that item has no market activity
-              const recommendationsEl = document.getElementById('market-recommendations');
-              if (recommendationsEl) {
-                recommendationsEl.innerHTML = `
-              <h3>Market Status</h3>
-              <div class="recommendations-grid">
-                <div class="recommendation-card" style="grid-column: 1 / -1; text-align: center; padding: 40px;">
-                  <h4 style="color: var(--mist);">No Recent Market Activity</h4>
-                  <p style="color: var(--mist); margin: 10px 0;">This item hasn't been traded recently, so no market data is available.</p>
-                  <p style="color: var(--mist); font-size: 14px;">Try searching for different items or check back later.</p>
-                </div>
-              </div>
-            `;
-                recommendationsEl.style.display = 'block';
-              }
+              document.getElementById('market-no-activity').style.display = 'block';
+              document.querySelector('#market-recommendations .recommendations-grid').style.display = 'none';
             }
           }
 
@@ -651,9 +679,8 @@
                 const sellDate = cityData.sell_price_min_date;
                 const buyDate = cityData.buy_price_max_date;
 
-                // Check for actual market activity (price > 0 AND valid date)
-                const hasSellData = sellPrice > 0 && sellDate && sellDate !== '0001-01-01T00:00:00';
-                const hasBuyData = buyPrice > 0 && buyDate && buyDate !== '0001-01-01T00:00:00';
+                const hasSellData = hasMarketPrice(sellPrice, sellDate);
+                const hasBuyData = hasMarketPrice(buyPrice, buyDate);
 
                 if (hasSellData) {
                   const sellEl = document.querySelector(`[data-price="sell-${cityKey}"]`);
@@ -697,29 +724,37 @@
 
           // Render best cities to sell
           sellContainer.innerHTML = '';
-          bestSellCities.forEach((city, index) => {
-            const cityEl = document.createElement('div');
-            cityEl.className = 'recommendation-item';
-            cityEl.innerHTML = `
-          <span class="rank">#${index + 1}</span>
-          <span class="city-name">${city.name}</span>
-          <span class="price" title="${city.price.toLocaleString()} silver">$${formatPrice(city.price)}</span>
-        `;
-            sellContainer.appendChild(cityEl);
-          });
+          if (bestSellCities.length) {
+            bestSellCities.forEach((city, index) => {
+              const cityEl = document.createElement('div');
+              cityEl.className = 'recommendation-item';
+              cityEl.innerHTML = `
+            <span class="rank">#${index + 1}</span>
+            <span class="city-name">${city.name}</span>
+            <span class="price" title="${city.price.toLocaleString()} silver">$${formatPrice(city.price)}</span>
+          `;
+              sellContainer.appendChild(cityEl);
+            });
+          } else {
+            sellContainer.innerHTML = '<div class="recommendation-item"><span class="city-name">No verified sell data</span></div>';
+          }
 
           // Render best cities to buy
           buyContainer.innerHTML = '';
-          bestBuyCities.forEach((city, index) => {
-            const cityEl = document.createElement('div');
-            cityEl.className = 'recommendation-item';
-            cityEl.innerHTML = `
-          <span class="rank">#${index + 1}</span>
-          <span class="city-name">${city.name}</span>
-          <span class="price" title="${city.price.toLocaleString()} silver">$${formatPrice(city.price)}</span>
-        `;
-            buyContainer.appendChild(cityEl);
-          });
+          if (bestBuyCities.length) {
+            bestBuyCities.forEach((city, index) => {
+              const cityEl = document.createElement('div');
+              cityEl.className = 'recommendation-item';
+              cityEl.innerHTML = `
+            <span class="rank">#${index + 1}</span>
+            <span class="city-name">${city.name}</span>
+            <span class="price" title="${city.price.toLocaleString()} silver">$${formatPrice(city.price)}</span>
+          `;
+              buyContainer.appendChild(cityEl);
+            });
+          } else {
+            buyContainer.innerHTML = '<div class="recommendation-item"><span class="city-name">No verified buy data</span></div>';
+          }
         }
 
 
