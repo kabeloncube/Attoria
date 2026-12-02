@@ -661,25 +661,28 @@
               const buyPrice = cityData.buy_price_max;
               const sellDate = cityData.sell_price_min_date;
               const buyDate = cityData.buy_price_max_date;
+              const isBlackMarket = cityName === 'Black Market' || cityName === 'Blackmarket';
 
               if (hasMarketPrice(sellPrice, sellDate)) {
-                // Players can buy from city sell orders, but the Black Market
-                // is an NPC buyer and should not be listed as a place to buy.
-                if (cityName !== 'Black Market' && cityName !== 'Blackmarket') {
+                // Compare regular markets by their sell orders. The Black
+                // Market is an NPC buyer, so its sell recommendation comes
+                // from its buy order instead.
+                if (!isBlackMarket) {
+                  sellCities.push({ name: cityName, price: sellPrice });
                   buyCities.push({ name: cityName, price: sellPrice });
                 }
                 hasAnyMarketData = true;
               }
               if (hasMarketPrice(buyPrice, buyDate)) {
-                // Selling is best compared against buy orders, including the
-                // Black Market NPC's buy orders.
-                sellCities.push({ name: cityName, price: buyPrice });
+                if (isBlackMarket) {
+                  sellCities.push({ name: cityName, price: buyPrice });
+                }
                 hasAnyMarketData = true;
               }
             });
 
             // Sort for recommendations
-            // Best to sell: highest buy orders
+            // Best to sell: compare the Black Market buy order with city sell orders.
             sellCities.sort((a, b) => b.price - a.price);
             // Best to buy: lowest sell-order prices
             buyCities.sort((a, b) => a.price - b.price);
@@ -690,10 +693,14 @@
               document.querySelector('#market-recommendations .recommendations-grid').style.display = 'grid';
               const bestSellOptions = sellCities.slice(0, 1);
               const bestSellName = bestSellOptions[0]?.name?.toLowerCase();
-              if (bestSellName === 'black market' || bestSellName === 'blackmarket') {
+              if (
+                bestSellName === 'black market' ||
+                bestSellName === 'blackmarket' ||
+                bestSellName === 'caerleon'
+              ) {
                 const cityAlternative = sellCities.find(city => {
                   const name = city.name?.toLowerCase();
-                  return name !== 'black market' && name !== 'blackmarket';
+                  return name !== bestSellName && name !== 'black market' && name !== 'blackmarket';
                 });
                 if (cityAlternative) bestSellOptions.push(cityAlternative);
               }
