@@ -160,7 +160,7 @@
         </div>
       </div>
 
-      <!-- Market Grid - All 7 Cities -->
+      <!-- Market Grid - Player cities plus the separate Black Market -->
       <div id="market-grid" class="market-grid" style="display: none;">
         <div class="city-card" data-city="Caerleon">
           <div class="city-header">
@@ -301,6 +301,26 @@
             <span class="updated" data-updated="brecilien">Updated: ---</span>
           </div>
         </div>
+
+        <div class="city-card" data-city="Black Market">
+          <div class="city-header">
+            <h3>Black Market</h3>
+            <span class="city-label">NPC Market</span>
+          </div>
+          <div class="price-display">
+            <div class="sell-price">
+              <label>Player Sell Orders</label>
+              <div class="price" data-price="sell-blackmarket">---</div>
+            </div>
+            <div class="buy-price">
+              <label>NPC Buy Orders</label>
+              <div class="price" data-price="buy-blackmarket">---</div>
+            </div>
+          </div>
+          <div class="market-meta">
+            <span class="updated" data-updated="blackmarket">Updated: ---</span>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -412,7 +432,9 @@
           'Lymhurst': 'lymhurst',
           'Martlock': 'martlock',
           'Thetford': 'thetford',
-          'Brecilien': 'brecilien'
+          'Brecilien': 'brecilien',
+          'Black Market': 'blackmarket',
+          'Blackmarket': 'blackmarket'
         };
 
         function setStatus(msg, type = 'info') {
@@ -511,7 +533,7 @@
 
         async function fetchPrices(itemId, region) {
           // Fetch prices for ALL cities at once
-          const cities = 'Caerleon,Bridgewatch,Fort Sterling,Lymhurst,Martlock,Thetford,Brecilien';
+          const cities = 'Caerleon,Bridgewatch,Fort Sterling,Lymhurst,Martlock,Thetford,Brecilien,Black Market';
           const enchantment = $('enchantment-select').value; // Read from UI
 
           const quality = '1';
@@ -641,17 +663,23 @@
               const buyDate = cityData.buy_price_max_date;
 
               if (hasMarketPrice(sellPrice, sellDate)) {
-                sellCities.push({ name: cityName, price: sellPrice });
-                buyCities.push({ name: cityName, price: sellPrice });
+                // Players can buy from city sell orders, but the Black Market
+                // is an NPC buyer and should not be listed as a place to buy.
+                if (cityName !== 'Black Market' && cityName !== 'Blackmarket') {
+                  buyCities.push({ name: cityName, price: sellPrice });
+                }
                 hasAnyMarketData = true;
               }
               if (hasMarketPrice(buyPrice, buyDate)) {
+                // Selling is best compared against buy orders, including the
+                // Black Market NPC's buy orders.
+                sellCities.push({ name: cityName, price: buyPrice });
                 hasAnyMarketData = true;
               }
             });
 
             // Sort for recommendations
-            // Best to sell: highest sell prices
+            // Best to sell: highest buy orders
             sellCities.sort((a, b) => b.price - a.price);
             // Best to buy: lowest sell-order prices
             buyCities.sort((a, b) => a.price - b.price);
@@ -660,7 +688,16 @@
             if (hasAnyMarketData) {
               document.getElementById('market-no-activity').style.display = 'none';
               document.querySelector('#market-recommendations .recommendations-grid').style.display = 'grid';
-              renderRecommendations(sellCities.slice(0, 1), buyCities.slice(0, 1));
+              const bestSellOptions = sellCities.slice(0, 1);
+              const bestSellName = bestSellOptions[0]?.name?.toLowerCase();
+              if (bestSellName === 'black market' || bestSellName === 'blackmarket') {
+                const cityAlternative = sellCities.find(city => {
+                  const name = city.name?.toLowerCase();
+                  return name !== 'black market' && name !== 'blackmarket';
+                });
+                if (cityAlternative) bestSellOptions.push(cityAlternative);
+              }
+              renderRecommendations(bestSellOptions, buyCities.slice(0, 1));
             } else {
               document.getElementById('market-no-activity').style.display = 'block';
               document.querySelector('#market-recommendations .recommendations-grid').style.display = 'none';
