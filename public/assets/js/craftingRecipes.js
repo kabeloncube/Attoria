@@ -2993,7 +2993,7 @@ const RECIPES = {
       },
       {
         "name": "Beastheart",
-        "qty": 1
+        "qty": 10
       }
     ]
   },
@@ -19005,19 +19005,387 @@ const RECIPES = {
       }
     ]
   },
-  "T42H_ENIGMATICSTAFF": {
+  "T8_CAPEITEM_FW_CAERLEON": {
     "ingredients": [
       {
-        "name": "enigmatic staff",
+        "name": "cape",
         "qty": 1
       },
       {
-        "name": "planks",
-        "qty": 20
+        "name": "caerleon crest",
+        "qty": 1
       },
       {
-        "name": "steel bars",
-        "qty": 12
+        "name": "shadowheart",
+        "qty": 10
+      }
+    ]
+  },
+  "T7_CAPEITEM_FW_CAERLEON": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "caerleon crest",
+        "qty": 1
+      },
+      {
+        "name": "shadow heart",
+        "qty": 5
+      }
+    ]
+  },
+  "T7_CAPEITEM_FW_THETFORD": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "thetford cape",
+        "qty": 1
+      },
+      {
+        "name": "vineheart",
+        "qty": 5
+      }
+    ]
+  },
+  "T7_CAPEITEM_FW_MARTLOCK": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "martlock crest",
+        "qty": 1
+      },
+      {
+        "name": "rockheart",
+        "qty": 5
+      }
+    ]
+  },
+  "T7_CAPEITEM_FW_LYMHURST": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "lymhurst cape",
+        "qty": 1
+      },
+      {
+        "name": "treeheart",
+        "qty": 5
+      }
+    ]
+  },
+  "T7_CAPEITEM_FW_FORTSTERLING": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "fort sterling crest",
+        "qty": 1
+      },
+      {
+        "name": "mountain heart",
+        "qty": 5
+      }
+    ]
+  },
+  "T4_CAPEITEM_FW_THETFORD": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "thetford crest",
+        "qty": 1
+      },
+      {
+        "name": "vineheart",
+        "qty": 1
+      }
+    ]
+  },
+  "T5_CAPEITEM_FW_FORTSTERLING": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "fort sterling crest",
+        "qty": 1
+      },
+      {
+        "name": "mountain heart",
+        "qty": 1
+      }
+    ]
+  },
+  "T5_CAPEITEM_FW_LYMHURST": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "lymhurst crest",
+        "qty": 1
+      },
+      {
+        "name": "treeheart",
+        "qty": 1
+      }
+    ]
+  },
+  "T5_CAPEITEM_FW_MARTLOCK": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "martlock crest",
+        "qty": 1
+      },
+      {
+        "name": "rock heart",
+        "qty": 1
+      }
+    ]
+  },
+  "T5_CAPEITEM_FW_THETFORD": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "thetford crest",
+        "qty": 1
+      },
+      {
+        "name": "vineheart",
+        "qty": 1
+      }
+    ]
+  },
+  "T5_CAPEITEM_FW_CAERLEON": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "caerleon crest",
+        "qty": 1
+      },
+      {
+        "name": "shadowheart",
+        "qty": 1
+      }
+    ]
+  },
+  "T6_CAPEITEM_FW_CAERLEON": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "caerleon crest",
+        "qty": 1
+      },
+      {
+        "name": "shadowheart",
+        "qty": 3
+      }
+    ]
+  },
+  "T6_CAPEITEM_FW_THETFORD": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "thetford crest",
+        "qty": 1
+      },
+      {
+        "name": "vineheart",
+        "qty": 3
+      }
+    ]
+  },
+  "T6_CAPEITEM_FW_MARTLOCK": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "martlock crest",
+        "qty": 1
+      },
+      {
+        "name": "rockheart",
+        "qty": 3
+      }
+    ]
+  },
+  "T6_CAPEITEM_FW_LYMHURST": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "lymhurst crest",
+        "qty": 1
+      },
+      {
+        "name": "treeheart",
+        "qty": 3
+      }
+    ]
+  },
+  "T6_CAPEITEM_FW_FORTSTERLING": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "fort sterling crest",
+        "qty": 1
+      },
+      {
+        "name": "mountainheart",
+        "qty": 1
+      }
+    ]
+  },
+  "T8_CAPEITEM_FW_THETFORD": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "thetford crest",
+        "qty": 1
+      },
+      {
+        "name": "vineheart",
+        "qty": 10
+      }
+    ]
+  },
+  "T8_CAPEITEM_FW_LYMHURST": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "lymhurst crest",
+        "qty": 1
+      },
+      {
+        "name": "treeheart",
+        "qty": 10
+      }
+    ]
+  },
+  "T8_CAPEITEM_FW_FORTSTERLING": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "fort sterling crest",
+        "qty": 1
+      },
+      {
+        "name": "mountainheart",
+        "qty": 10
+      }
+    ]
+  },
+  "T8_CAPEITEM_FW_MARTLOCK": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "martlock crest",
+        "qty": 1
+      },
+      {
+        "name": "rockheart",
+        "qty": 10
+      }
+    ]
+  },
+  "T4_CAPEITEM_FW_LYMHURST": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "lymhurst crest",
+        "qty": 1
+      },
+      {
+        "name": "treeheart",
+        "qty": 1
+      }
+    ]
+  },
+  "T4_CAPEITEM_FW_MARTLOCK": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "martlock crest",
+        "qty": 1
+      },
+      {
+        "name": "rockheart",
+        "qty": 1
+      }
+    ]
+  },
+  "T4_CAPEITEM_FW_CAERLEON": {
+    "ingredients": [
+      {
+        "name": "cape",
+        "qty": 1
+      },
+      {
+        "name": "caerleon crest",
+        "qty": 1
+      },
+      {
+        "name": "shadowheart",
+        "qty": 1
       }
     ]
   }

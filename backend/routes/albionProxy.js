@@ -33,6 +33,10 @@ module.exports = function() {
   // Basic in-memory cache (Map) with TTL handling (fallback)
   const cache = new Map(); // key -> { expires: timestamp, data }
   const DEFAULT_TTL_SECONDS = Number(process.env.ALBION_CACHE_TTL) || 60; // 60s cache by default
+  const configuredProfitabilityTtl = Number(process.env.ALBION_PROFITABILITY_PRICE_CACHE_TTL_SECONDS);
+  const PROFITABILITY_PRICE_CACHE_TTL_SECONDS = Number.isFinite(configuredProfitabilityTtl) && configuredProfitabilityTtl > 0
+    ? Math.min(configuredProfitabilityTtl, 86400)
+    : 10800;
   const MAX_CACHE_ENTRIES = 2000;
 
   // Redis client (optional). Use REDIS_URL env var if provided.
@@ -243,7 +247,7 @@ module.exports = function() {
             const id = record.item_id || record.item_type_id;
             if (result.has(id)) result.get(id).push(record);
           }
-          for (const id of idGroup) await setCached(cacheKeys.get(id), result.get(id), 14400);
+          for (const id of idGroup) await setCached(cacheKeys.get(id), result.get(id), PROFITABILITY_PRICE_CACHE_TTL_SECONDS);
         }
         return { records: result, cachedItems, batches: groups.length };
       }
