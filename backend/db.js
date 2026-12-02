@@ -15,15 +15,19 @@ const { Pool } = require('pg');
 const logger = require('./logger');
 
 const sqliteDbPath = path.resolve(__dirname, '..', 'users.db');
-const sqliteDb = new sqlite3.Database(sqliteDbPath);
+let sqliteDb;
+function getSqliteDb() {
+    if (!sqliteDb) sqliteDb = new sqlite3.Database(sqliteDbPath);
+    return sqliteDb;
+}
 
 const sqliteCompat = {
     serialize(fn) {
-        return sqliteDb.serialize(fn);
+        return getSqliteDb().serialize(fn);
     },
     query(sql, params) {
         return new Promise((resolve, reject) => {
-            sqliteDb.all(sql, Array.isArray(params) ? params : params == null ? [] : [params], (err, rows) => {
+            getSqliteDb().all(sql, Array.isArray(params) ? params : params == null ? [] : [params], (err, rows) => {
                 if (err) return reject(err);
                 resolve({ rows });
             });
@@ -33,7 +37,7 @@ const sqliteCompat = {
         const finalCallback = typeof params === 'function' ? params : callback;
         const finalParams = typeof params === 'function' ? [] : (Array.isArray(params) ? params : params == null ? [] : [params]);
 
-        return sqliteDb.run(sql, finalParams, function onRun(err) {
+        return getSqliteDb().run(sql, finalParams, function onRun(err) {
             if (typeof finalCallback === 'function') {
                 finalCallback.call(this, err);
             }
@@ -43,7 +47,7 @@ const sqliteCompat = {
         const finalCallback = typeof params === 'function' ? params : callback;
         const finalParams = typeof params === 'function' ? [] : (Array.isArray(params) ? params : params == null ? [] : [params]);
 
-        return sqliteDb.get(sql, finalParams, (err, row) => {
+        return getSqliteDb().get(sql, finalParams, (err, row) => {
             if (typeof finalCallback === 'function') {
                 finalCallback(err, row);
             }
@@ -53,23 +57,23 @@ const sqliteCompat = {
         const finalCallback = typeof params === 'function' ? params : callback;
         const finalParams = typeof params === 'function' ? [] : (Array.isArray(params) ? params : params == null ? [] : [params]);
 
-        return sqliteDb.all(sql, finalParams, (err, rows) => {
+        return getSqliteDb().all(sql, finalParams, (err, rows) => {
             if (typeof finalCallback === 'function') {
                 finalCallback(err, rows || []);
             }
         });
     },
     close() {
-        return sqliteDb.close();
+        return sqliteDb ? new Promise((resolve, reject) => sqliteDb.close(error => error ? reject(error) : resolve())) : Promise.resolve();
     },
     end() {
-        return sqliteDb.close();
+        return sqliteCompat.close();
     },
     connect() {
         return {
             query(sql, params) {
                 return new Promise((resolve, reject) => {
-                    sqliteDb.all(sql, Array.isArray(params) ? params : params == null ? [] : [params], (err, rows) => {
+                    getSqliteDb().all(sql, Array.isArray(params) ? params : params == null ? [] : [params], (err, rows) => {
                         if (err) return reject(err);
                         resolve({ rows });
                     });
@@ -82,12 +86,12 @@ const sqliteCompat = {
 
 function createPgDatabase() {
     const connectionString = process.env.DATABASE_URL ||
-        `postgresql://${process.env.DB_USER || 'attoria'}:${process.env.DB_PASSWORD || 'password'}@${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME || 'attoria_db'}`;
+        `postgresql://${process.env.DB_USER || 'attoria'}:${process.env.DB_PASSWORD || ''}@${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME || 'attoria_db'}`;
 
     const pool = new Pool({
         connectionString,
         ssl: process.env.DB_SSL === 'true' || connectionString.includes('sslmode=require')
-            ? { rejectUnauthorized: false }
+            ? { rejectUnauthorized: true }
             : false,
         max: 20,
         idleTimeoutMillis: 30000,
@@ -211,49 +215,73 @@ function createPgDatabase() {
 
 const pgDb = createPgDatabase();
 const state = { usePg: false };
-
-if (process.env.DATABASE_URL) {
-    pgDb.query('SELECT 1 AS ok')
+const postgresConfigured = Boolean(process.env.DATABASE_URL);
+let postgresConnectionError = null;
+const databaseReady = postgresConfigured
+    ? pgDb.query('SELECT 1 AS ok')
         .then(() => {
             state.usePg = true;
             logger.info('Using Neon/Postgres database for application queries.');
         })
         .catch((error) => {
-            logger.debug('Neon/Postgres unavailable from this environment, using SQLite fallback.');
-            logger.debug(error && error.message ? error.message : error);
-            state.usePg = false;
-        });
+            postgresConnectionError = error;
+            logger.error('Configured Neon/Postgres database is unavailable; database queries will fail instead of falling back to users.db.');
+            logger.error(error && error.message ? error.message : error);
+        })
+    : Promise.resolve();
+
+function activeDatabase() {
+    if (!postgresConfigured) return Promise.resolve(sqliteCompat);
+    return databaseReady.then(() => {
+        if (!state.usePg) {
+            throw new Error(`Neon/Postgres is configured but unavailable: ${postgresConnectionError?.message || 'connection check failed'}`);
+        }
+        return pgDb;
+    });
 }
 
-function getActiveDb() {
-    return state.usePg ? pgDb : sqliteCompat;
+function callbackFor(method, args) {
+    if (method === 'run') return typeof args[1] === 'function' ? args[1] : args[2];
+    return typeof args[1] === 'function' ? args[1] : args[2];
+}
+
+function dispatch(method, args) {
+    return activeDatabase()
+        .then(database => database[method](...args))
+        .catch(error => {
+            const callback = callbackFor(method, args);
+            if (typeof callback !== 'function') throw error;
+            const thisArg = method === 'run' ? { changes: 0, lastID: null } : null;
+            callback.call(thisArg, error, method === 'all' ? [] : null);
+            return null;
+        });
 }
 
 const db = {
     serialize(fn) {
-        return getActiveDb().serialize(fn);
+        // Keep SQLite's synchronous serialization locally. When Neon is
+        // configured, all database methods wait for the connection probe.
+        return postgresConfigured ? (fn ? fn() : undefined) : sqliteCompat.serialize(fn);
     },
     query(sql, params) {
-        return getActiveDb().query(sql, params);
+        return dispatch('query', [sql, params]);
     },
     run(sql, params, callback) {
-        return getActiveDb().run(sql, params, callback);
+        return dispatch('run', [sql, params, callback]);
     },
     get(sql, params, callback) {
-        return getActiveDb().get(sql, params, callback);
+        return dispatch('get', [sql, params, callback]);
     },
     all(sql, params, callback) {
-        return getActiveDb().all(sql, params, callback);
+        return dispatch('all', [sql, params, callback]);
     },
     close() {
         return Promise.all([sqliteCompat.close(), pgDb.close()])
             .catch(() => {});
     },
     connect() {
-        if (state.usePg) {
-            return pgDb.connect();
-        }
-        return sqliteCompat.connect();
+        if (!postgresConfigured) return sqliteCompat.connect();
+        return activeDatabase().then(database => database.connect());
     },
     end() {
         return db.close();

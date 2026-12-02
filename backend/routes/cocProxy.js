@@ -108,13 +108,39 @@ module.exports = function({ fetchCoCAPI, authenticateToken }) {
       const whitelist = process.env.COC_IMAGE_WHITELIST; // comma-separated allowed origins
       if (!src) return res.status(400).json({ error: 'Missing src query parameter' });
       if (!whitelist) return res.status(400).json({ error: 'Image proxy not enabled (set COC_IMAGE_WHITELIST)'});
-      const allowed = whitelist.split(',').map(s => s.trim()).filter(Boolean);
-      const url = String(src);
-      const allowedMatch = allowed.some(a => url.startsWith(a));
-      if (!allowedMatch) return res.status(403).json({ error: 'Requested image host not allowed' });
+      let imageUrl;
+      try {
+        imageUrl = new URL(String(src));
+      } catch {
+        return res.status(400).json({ error: 'Invalid image URL' });
+      }
+
+      if (imageUrl.protocol !== 'https:' || imageUrl.username || imageUrl.password) {
+        return res.status(403).json({ error: 'Requested image host not allowed' });
+      }
+
+      const allowedOrigins = [];
+      for (const entry of whitelist.split(',').map(value => value.trim()).filter(Boolean)) {
+        let allowedUrl;
+        try {
+          allowedUrl = new URL(entry);
+        } catch {
+          return res.status(500).json({ error: 'Invalid image proxy allowlist configuration' });
+        }
+
+        if (allowedUrl.protocol !== 'https:' || allowedUrl.username || allowedUrl.password ||
+            allowedUrl.pathname !== '/' || allowedUrl.search || allowedUrl.hash) {
+          return res.status(500).json({ error: 'Image proxy allowlist must contain HTTPS origins only' });
+        }
+        allowedOrigins.push(allowedUrl.origin);
+      }
+
+      if (!allowedOrigins.includes(imageUrl.origin)) {
+        return res.status(403).json({ error: 'Requested image host not allowed' });
+      }
 
       // stream image from upstream
-      const upstream = await fetch(url, { method: 'GET' });
+      const upstream = await fetch(imageUrl.href, { method: 'GET', redirect: 'error' });
       if (!upstream.ok) return res.status(upstream.status).send(await upstream.text());
       res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/octet-stream');
       res.setHeader('Cache-Control', 'public, max-age=3600');

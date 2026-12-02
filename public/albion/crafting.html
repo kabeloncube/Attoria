@@ -98,6 +98,7 @@
         <option value="europe">Europe</option><option value="west">Americas</option><option value="east">Asia</option>
       </select>
       <select id="profitSort" aria-label="Sort profitability results">
+        <option value="dailyProfit">Sort by Est. Daily Profit</option>
         <option value="margin">Sort by Margin %</option>
         <option value="profit">Sort by Profit</option>
         <option value="cost">Sort by Craft Cost</option>
@@ -114,9 +115,11 @@
             <th scope="col">Sell Price</th>
             <th scope="col">Profit</th>
             <th scope="col">Margin</th>
+            <th scope="col">Avg. Sales / Day</th>
+            <th scope="col">Est. Profit / Day</th>
           </tr>
         </thead>
-        <tbody id="profitabilityRows"><tr><td colspan="6">Choose a category to load market prices.</td></tr></tbody>
+        <tbody id="profitabilityRows"><tr><td colspan="8">Choose a category to load market prices.</td></tr></tbody>
       </table>
     </div>
   </section>

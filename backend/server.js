@@ -35,7 +35,10 @@ const app = express();
 
 // SERVER SETTINGS (read from environment variables or use defaults)
 const PORT = process.env.PORT || 3000;                                    // Port to run server on (default: 3000)
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this'; // Secret key for creating login tokens
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || JWT_SECRET.trim().length < 32) {
+    throw new Error('JWT_SECRET must be set to a secret at least 32 characters long.');
+}
 
 /*
 =============================================================================
@@ -980,6 +983,8 @@ app.use('/api/proxy/coc', require('./routes/cocProxy')({ fetchCoCAPI, authentica
 
  // Albion Data proxy - keeps frontend same-origin and avoids CSP/CORS problems
  app.use('/api/proxy/albion', require('./routes/albionProxy')());
+ // Refresh profitability sales history from the backend while the server is running.
+ require('./services/profitabilityHistory').startScheduler();
 
  // Official Albion GameInfo proxy for PvP player search and history.
  app.use('/api/proxy/albion-pvp', require('./routes/albionPvpProxy')());

@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const Redis = require('ioredis');
 const logger = require('../logger');
 const { loadCraftingCatalog, getRecipe, ingredientIds } = require('../services/craftingCatalog');
+const profitabilityHistory = require('../services/profitabilityHistory');
 
 module.exports = function() {
   const router = express.Router();
@@ -242,6 +243,9 @@ module.exports = function() {
           }
           const records = await response.json();
           if (!Array.isArray(records)) throw Object.assign(new Error('Invalid response from Albion API'), { status: 502, code: 'INVALID_RESPONSE_FORMAT' });
+          // This fetch helper is scoped to /profitability/category; save only
+          // data fetched by the Profitability tab as Neon price snapshots.
+          await profitabilityHistory.savePriceSnapshots(region, records);
           for (const id of idGroup) result.set(id, []);
           for (const record of records) {
             const id = record.item_id || record.item_type_id;
@@ -255,6 +259,14 @@ module.exports = function() {
       const productPrices = await fetchPriceMap(products.map((item) => item.marketId), '2,3');
       const materialIds = products.flatMap((item) => item.ingredients.flatMap((ingredient) => ingredient.ids));
       const ingredientPrices = await fetchPriceMap(materialIds, '1');
+      const marketIds = products.map((item) => item.marketId);
+      let historySummaries = new Map();
+      try {
+        await profitabilityHistory.syncHistoryItems(region, marketIds);
+        historySummaries = await profitabilityHistory.getHistorySummaries(region, marketIds);
+      } catch (historyError) {
+        logger.warn('Could not load Albion profitability sales history: %s', historyError.message);
+      }
 
       return res.json({
         region,
@@ -262,13 +274,23 @@ module.exports = function() {
         tiers,
         enchantments: [1, 2, 3],
         qualities: [2, 3],
+        rules: {
+          historyDays: profitabilityHistory.RULES.historyDays,
+          historySyncHours: profitabilityHistory.RULES.historySyncHours,
+          minimumDailySales: profitabilityHistory.RULES.minimumDailySales,
+          maxPriceToHistoryRatio: profitabilityHistory.RULES.maxPriceToHistoryRatio,
+          maxPriceAgeHours: profitabilityHistory.RULES.priceFreshnessHours,
+        },
         cachedItems: productPrices.cachedItems + ingredientPrices.cachedItems,
         requested: products.length + [...new Set(materialIds)].length,
         batches: productPrices.batches + ingredientPrices.batches,
         items: products.map((item) => ({
           ...item,
           recipe: undefined,
-          records: productPrices.records.get(item.marketId) || [],
+          records: (productPrices.records.get(item.marketId) || []).map((record) => ({
+            ...record,
+            history: historySummaries.get(`${item.marketId}|${record.city || record.location}|${Number(record.quality)}`) || null,
+          })),
           ingredients: item.ingredients.map((ingredient) => ({
             ...ingredient,
             priceOptions: ingredient.ids.map((id) => ({ id, records: ingredientPrices.records.get(id) || [] }))

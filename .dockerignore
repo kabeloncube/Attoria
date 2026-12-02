@@ -1,0 +1,10 @@
+**/.env*
+**/.neon
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/logs
+**/tmp
+**/backups
+**/node_modules
+config/ssl

@@ -126,7 +126,7 @@
 npm install
 
 # Copy and update environment
-cp .env.production .env
+cp .env.example .env
 # Edit .env with your actual values
 
 # Create SSL directory (use Let's Encrypt for production)

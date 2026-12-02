@@ -515,11 +515,7 @@ buildDropdown();
   const regionFilter = document.getElementById('profitRegionFilter');
   const sortSelect = document.getElementById('profitSort');
   const searchInput = document.getElementById('profitSearch');
-  const sortKeys = { margin: 'margin', profit: 'profit', cost: 'cost' };
-  const maxPriceAgeMs = 24 * 60 * 60 * 1000;
-  const activeDemandWindowMs = 6 * 60 * 60 * 1000;
-  const priceOutlierRatio = 10;
-  const minCitiesForOutlierCheck = 3;
+  const sortKeys = { dailyProfit: 'dailyProfit', margin: 'margin', profit: 'profit', cost: 'cost' };
   let profitRows = [];
   let requestNumber = 0;
 
@@ -543,34 +539,8 @@ buildDropdown();
     return Number.isFinite(parsed) ? parsed : null;
   }
 
-  function getRecentBuySummary(records) {
-    const now = Date.now();
-    const buyEvents = (records || [])
-      .map((record) => {
-        const buyTimestamp = parseMarketTimestamp(record.buy_price_max_date);
-        const buyPrice = Number(record.buy_price_max);
-        if (!Number.isFinite(buyTimestamp) || !Number.isFinite(buyPrice) || buyPrice <= 0) return null;
-        return { buyTimestamp, buyPrice };
-      })
-      .filter(Boolean);
-
-    if (!buyEvents.length) {
-      return { recentCount: 0, newestBuyAgeHours: null, isActive: false };
-    }
-
-    const newestBuyTimestamp = Math.max(...buyEvents.map((entry) => entry.buyTimestamp));
-    const newestBuyAgeHours = (now - newestBuyTimestamp) / (60 * 60 * 1000);
-    const recentEvents = buyEvents.filter((entry) => now - entry.buyTimestamp <= activeDemandWindowMs);
-    const recentCount = recentEvents.length;
-    return {
-      recentCount,
-      newestBuyAgeHours,
-      isActive: recentCount >= 2 || newestBuyAgeHours <= 2
-    };
-  }
-
   function showProfitMessage(message) {
-    tbody.innerHTML = `<tr><td colspan="6">${escapeHtml(message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8">${escapeHtml(message)}</td></tr>`;
   }
 
   function buildPriceAssessment(payload) {
@@ -597,10 +567,9 @@ buildDropdown();
 
     const assessments = new Map();
     let staleRecords = 0;
-    let suspiciousRecords = 0;
     const now = Date.now();
+    const maxPriceAgeMs = (Number(payload.rules?.maxPriceAgeHours) || 3) * 60 * 60 * 1000;
     for (const [itemId, byCityAndQuality] of recordsByItem) {
-      const groups = new Map();
       for (const record of byCityAndQuality.values()) {
         const price = Number(record.sell_price_min);
         if (!Number.isFinite(price) || price <= 0) continue;
@@ -619,28 +588,6 @@ buildDropdown();
         }
 
         assessments.set(key, { status: 'fresh', price });
-        if (!groups.has(record.quality)) groups.set(record.quality, []);
-        groups.get(record.quality).push({ key, city: record.city, price });
-      }
-
-      for (const prices of groups.values()) {
-        const cityPrices = new Map();
-        for (const entry of prices) {
-          if (!cityPrices.has(entry.city)) cityPrices.set(entry.city, entry.price);
-        }
-        if (cityPrices.size < minCitiesForOutlierCheck) continue;
-
-        const sortedPrices = [...cityPrices.values()].sort((a, b) => a - b);
-        const middle = Math.floor(sortedPrices.length / 2);
-        const median = sortedPrices.length % 2
-          ? sortedPrices[middle]
-          : (sortedPrices[middle - 1] + sortedPrices[middle]) / 2;
-        for (const entry of prices) {
-          if (entry.price > median * priceOutlierRatio || entry.price < median / priceOutlierRatio) {
-            assessments.set(entry.key, { status: 'suspicious', price: entry.price, median });
-            suspiciousRecords += 1;
-          }
-        }
       }
     }
 
@@ -648,18 +595,15 @@ buildDropdown();
       get(itemId, record) {
         return assessments.get(`${itemId}|${record.quality}|${record.city}`);
       },
-      staleRecords,
-      suspiciousRecords
+      staleRecords
     };
   }
 
   function updateProfitabilityRows() {
     const sortKey = sortKeys[sortSelect.value] || 'margin';
     const searchTerm = searchInput.value.trim().toLowerCase();
-    const activeOnly = true;
     const rows = profitRows.filter(row => {
       if (searchTerm && !row.label.toLowerCase().includes(searchTerm)) return false;
-      if (activeOnly && !row.activeDemand) return false;
       return true;
     });
     rows.sort((a, b) => {
@@ -677,8 +621,10 @@ buildDropdown();
         <td>${silver(row.cost)}</td><td>${silver(row.sellPrice)}</td>
         <td class="profit-value ${mood}">${row.profit >= 0 ? '+' : ''}${silver(row.profit)}</td>
         <td><span class="profit-margin ${mood}"><span class="profit-margin-bar"><i data-margin-width="${marginWidth}"></i></span>${row.margin.toFixed(1)}%</span></td>
+        <td>${row.averageDailySales.toFixed(1)}</td>
+        <td class="profit-value ${row.dailyProfit >= 0 ? 'positive' : 'negative'}">${row.dailyProfit >= 0 ? '+' : ''}${silver(row.dailyProfit)}</td>
       </tr>`;
-    }).join('') || '<tr><td colspan="6"></td></tr>';
+    }).join('') || '<tr><td colspan="8">No items match the search.</td></tr>';
     tbody.querySelectorAll('[data-margin-width]').forEach(bar => {
       bar.style.width = `${bar.dataset.marginWidth}%`;
     });
@@ -705,6 +651,12 @@ buildDropdown();
       const priceAssessment = buildPriceAssessment(payload);
       const rows = [];
       let incomplete = 0;
+      let missingHistory = 0;
+      let belowVolume = 0;
+      let priceSpikes = 0;
+      const minimumDailySales = Number(payload.rules?.minimumDailySales) || 10;
+      const maxPriceToHistoryRatio = Number(payload.rules?.maxPriceToHistoryRatio) || 1.25;
+      const historyDays = Number(payload.rules?.historyDays) || 7;
       for (const item of payload.items || []) {
         const pricesByIngredient = item.ingredients.map(ingredient => ingredient.priceOptions || []);
         for (const output of item.records || []) {
@@ -712,6 +664,11 @@ buildDropdown();
           if (!sellPrice) continue;
           const outputStatus = priceAssessment.get(item.marketId, output);
           if (!outputStatus || outputStatus.status !== 'fresh') continue;
+
+          const history = output.history;
+          if (!history || !(Number(history.averagePrice) > 0)) { missingHistory += 1; continue; }
+          if (Number(history.averageDailySales) < minimumDailySales) { belowVolume += 1; continue; }
+          if (sellPrice > Number(history.averagePrice) * maxPriceToHistoryRatio) { priceSpikes += 1; continue; }
 
           const ingredientRecords = [];
           let complete = true;
@@ -730,9 +687,10 @@ buildDropdown();
 
           const cost = ingredientRecords.reduce((sum, price) => sum + price, 0);
           const profit = sellPrice - cost;
+          const averageDailySales = Number(history.averageDailySales);
+          const dailyProfit = profit * averageDailySales;
           const quality = Number(output.quality);
           const qualityName = quality === 2 ? 'Good' : quality === 3 ? 'Outstanding' : `Quality ${quality}`;
-          const buySummary = getRecentBuySummary(item.records);
           rows.push({
             variantKey: `${item.id}@${item.enchantment}:Q${quality}`,
             tier: item.tier,
@@ -745,10 +703,10 @@ buildDropdown();
             cost,
             sellPrice,
             profit,
+            averageDailySales,
+            dailyProfit,
             margin: cost ? (profit / cost) * 100 : 0,
-            activeDemand: buySummary.isActive,
-            recentBuyCount: buySummary.recentCount,
-            newestBuyAgeHours: buySummary.newestBuyAgeHours
+            historyDays: Number(history.dataDays) || historyDays
           });
         }
       }
@@ -757,23 +715,19 @@ buildDropdown();
       const bestByVariant = new Map();
       for (const row of rows) {
         const current = bestByVariant.get(row.variantKey);
-        if (!current || row.profit > current.profit) bestByVariant.set(row.variantKey, row);
+        if (!current || row.dailyProfit > current.dailyProfit) bestByVariant.set(row.variantKey, row);
       }
-      // Keep the five strongest opportunities for each selected tier.
+      // Rank each tier by estimated total profit from an average day's sales.
       profitRows = [...bestByVariant.values()];
       const byTier = new Map();
       for (const row of profitRows) {
         if (!byTier.has(row.tier)) byTier.set(row.tier, []);
         byTier.get(row.tier).push(row);
       }
-      profitRows = [...byTier.values()].flatMap(tierRows => tierRows.sort((a, b) => b.profit - a.profit).slice(0, 5));
-      if (!profitRows.length) showProfitMessage(`No complete price data was found. ${incomplete ? `${incomplete} price combinations were incomplete.` : ''}`);
+      profitRows = [...byTier.values()].flatMap(tierRows => tierRows.sort((a, b) => b.dailyProfit - a.dailyProfit).slice(0, 5));
+      if (!profitRows.length) showProfitMessage(`No items passed the current history and price filters. ${missingHistory ? `${missingHistory} lack history; ` : ''}${belowVolume ? `${belowVolume} had fewer than ${minimumDailySales} average sales per day; ` : ''}${priceSpikes ? `${priceSpikes} were over ${Math.round((maxPriceToHistoryRatio - 1) * 100)}% above their ${historyDays}-day average; ` : ''}${incomplete ? `${incomplete} price combinations were incomplete.` : ''}`);
       else updateProfitabilityRows();
 
-      const note = document.querySelector('.profitability-note');
-      if (note) {
-        note.textContent = '';
-      }
     } catch (error) {
       if (currentRequest !== requestNumber) return;
       profitRows = [];
