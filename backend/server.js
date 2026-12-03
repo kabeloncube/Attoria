@@ -1669,6 +1669,7 @@ process.on('uncaughtException', (error) => {
 });
 
 process.on('unhandledRejection', (reason, promise) => {
-    logger.error('Unhandled Rejection at:', promise, 'reason:', reason);
+    const detail = reason instanceof Error ? (reason.stack || reason.message) : String(reason);
+    logger.error('Unhandled Rejection: %s', detail);
     process.exit(1);
 });

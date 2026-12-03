@@ -44,6 +44,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the project .env file or environment}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${DB_USER:-attoria}
@@ -75,6 +76,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the project .env file or environment}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${DB_USER:-attoria}

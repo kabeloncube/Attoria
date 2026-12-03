@@ -217,6 +217,23 @@ const pgDb = createPgDatabase();
 const state = { usePg: false };
 const postgresConfigured = Boolean(process.env.DATABASE_URL);
 let postgresConnectionError = null;
+let serializationContext = null;
+
+function describeConnectionError(error) {
+    if (!error) return 'unknown connection error';
+    const details = [];
+    if (error.code) details.push(`code ${error.code}`);
+    if (typeof error.message === 'string' && error.message.trim()) details.push(error.message.trim());
+    if (Array.isArray(error.errors)) {
+        for (const nested of error.errors) {
+            const nestedDetails = [nested.code, nested.message].filter(value => typeof value === 'string' && value.trim());
+            if (nestedDetails.length) details.push(nestedDetails.join(': '));
+        }
+    }
+    if (!details.length && typeof error.stack === 'string') details.push(error.stack.split('\n')[0]);
+    return details.join('; ') || 'unknown connection error';
+}
+
 const databaseReady = postgresConfigured
     ? pgDb.query('SELECT 1 AS ok')
         .then(() => {
@@ -225,8 +242,7 @@ const databaseReady = postgresConfigured
         })
         .catch((error) => {
             postgresConnectionError = error;
-            logger.error('Configured Neon/Postgres database is unavailable; database queries will fail instead of falling back to users.db.');
-            logger.error(error && error.message ? error.message : error);
+            logger.error('Configured Neon/Postgres database is unavailable; database queries will fail instead of falling back to users.db. %s', describeConnectionError(error));
         })
     : Promise.resolve();
 
@@ -246,8 +262,13 @@ function callbackFor(method, args) {
 }
 
 function dispatch(method, args) {
-    return activeDatabase()
-        .then(database => database[method](...args))
+    const execute = () => activeDatabase()
+        .then(database => database[method](...args));
+    const context = serializationContext;
+    const operation = context ? context.tail.then(execute) : execute();
+    if (context) context.tail = operation.catch(() => {});
+
+    return operation
         .catch(error => {
             const callback = callbackFor(method, args);
             if (typeof callback !== 'function') throw error;
@@ -259,9 +280,16 @@ function dispatch(method, args) {
 
 const db = {
     serialize(fn) {
-        // Keep SQLite's synchronous serialization locally. When Neon is
-        // configured, all database methods wait for the connection probe.
-        return postgresConfigured ? (fn ? fn() : undefined) : sqliteCompat.serialize(fn);
+        if (!postgresConfigured) return sqliteCompat.serialize(fn);
+        if (typeof fn !== 'function') return undefined;
+
+        const previousContext = serializationContext;
+        serializationContext = previousContext || { tail: Promise.resolve() };
+        try {
+            return fn();
+        } finally {
+            serializationContext = previousContext;
+        }
     },
     query(sql, params) {
         return dispatch('query', [sql, params]);
