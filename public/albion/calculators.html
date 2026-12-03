@@ -138,7 +138,7 @@
     </label>
     <div class="crop-yield-info">
       <span>Base harvest per planted seed</span>
-      <strong>9 units</strong>
+      <strong>8 units</strong>
       <span class="hint">Gross sales = harvested units × sell price per item. Seed costs and returned seed value are shown separately and are not deducted.</span>
     </div>
   </div>
@@ -908,7 +908,7 @@ render();
       const seedCost = Math.max(0,Number(item.seedCost)||0);
       const sellPrice = Math.max(0,Number(item.sellPrice)||0);
       const returned = Math.floor(count*crop.seedRate/100);
-      const harvest = count*9*(hasCityBonus(crop)?1+cityBonusRate:1);
+      const harvest = count*8*(hasCityBonus(crop)?1+cityBonusRate:1);
       const cost = count*seedCost;
       const sales = harvest*sellPrice;
       const profit = sales;
@@ -1509,6 +1509,20 @@ load();
 renderAll();
 </script>
 </main>
+<script>
+  (() => {
+    const storageKey = 'attoria:albion-calculators:active-tab';
+    const tabs = Array.from(document.querySelectorAll('.calculator-tab-toggle'));
+    try {
+      const savedTab = tabs.find(tab => tab.id === localStorage.getItem(storageKey));
+      if (savedTab) savedTab.checked = true;
+    } catch (_) {}
+    tabs.forEach(tab => tab.addEventListener('change', () => {
+      if (!tab.checked) return;
+      try { localStorage.setItem(storageKey, tab.id); } catch (_) {}
+    }));
+  })();
+</script>
 <script>(function(){const toggle=document.getElementById('tools-toggle');const menu=document.getElementById('tools-dropdown');if(!toggle||!menu)return;menu.style.display='none';toggle.addEventListener('click',function(e){e.preventDefault();const visible=menu.style.display==='block';menu.style.display=visible?'none':'block';toggle.setAttribute('aria-expanded',String(!visible))});document.addEventListener('click',function(e){if(!toggle.contains(e.target)&&!menu.contains(e.target)){menu.style.display='none';toggle.setAttribute('aria-expanded','false')}});document.addEventListener('keydown',function(e){if(e.key==='Escape'){menu.style.display='none';toggle.setAttribute('aria-expanded','false')}})})();</script>
 <footer class="site-footer">
   <div class="footer-grid">

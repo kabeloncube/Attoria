@@ -482,8 +482,10 @@ buildDropdown();
 (function () {
   const tabs = Array.from(document.querySelectorAll('.crafting-tab[role="tab"]'));
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+  const storageKey = 'attoria:albion-crafting:active-tab';
 
   function activateTab(activeTab, moveFocus) {
+    if (!activeTab) return;
     tabs.forEach((tab, index) => {
       const active = tab === activeTab;
       tab.classList.toggle('is-active', active);
@@ -491,6 +493,7 @@ buildDropdown();
       tab.tabIndex = active ? 0 : -1;
       panels[index].hidden = !active;
     });
+    try { localStorage.setItem(storageKey, activeTab.id); } catch (_) {}
     if (moveFocus) activeTab.focus();
   }
 
@@ -508,6 +511,13 @@ buildDropdown();
       }
     });
   });
+
+  let initialTab = tabs.find(tab => tab.classList.contains('is-active'));
+  try {
+    const savedTab = tabs.find(tab => tab.id === localStorage.getItem(storageKey));
+    if (savedTab) initialTab = savedTab;
+  } catch (_) {}
+  activateTab(initialTab, false);
 
   const tbody = document.getElementById('profitabilityRows');
   const categoryFilter = document.getElementById('profitCategoryFilter');
