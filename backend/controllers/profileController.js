@@ -192,9 +192,9 @@ module.exports = function createProfileController(deps) {
     try {
       const { linkId } = req.params;
       const userId = req.user.id;
-      db.run('UPDATE player_accounts SET is_primary = 0 WHERE user_id = ?', [userId], (err) => {
+      db.run('UPDATE player_accounts SET is_primary = FALSE WHERE user_id = ?', [userId], (err) => {
         if (err) return res.status(500).json({ error: 'Database error' });
-        db.run('UPDATE player_accounts SET is_primary = 1 WHERE id = ? AND user_id = ?', [linkId, userId], function(err) {
+        db.run('UPDATE player_accounts SET is_primary = TRUE WHERE id = ? AND user_id = ?', [linkId, userId], function(err) {
           if (err) return res.status(500).json({ error: 'Database error' });
           if (this.changes === 0) return res.status(404).json({ error: 'Linked player not found' });
           res.json({ message: 'Primary player account updated successfully' });
@@ -324,7 +324,7 @@ module.exports = function createProfileController(deps) {
     try {
       const userId = req.user.id;
 
-      db.get('SELECT * FROM player_accounts WHERE user_id = ? AND is_primary = 1', [userId], async (err, primaryPlayer) => {
+      db.get('SELECT * FROM player_accounts WHERE user_id = ? AND is_primary = TRUE', [userId], async (err, primaryPlayer) => {
         if (err) return res.status(500).json({ error: 'Database error' });
         if (!primaryPlayer) return res.status(400).json({ error: 'No primary player account linked' });
 

@@ -954,7 +954,7 @@ app.delete('/api/events/:id', authenticateToken, (req, res) => {
     try {
         const { id } = req.params;
         
-        db.run('UPDATE events SET is_active = 0 WHERE id = ?', [id], function(err) {
+        db.run('UPDATE events SET is_active = FALSE WHERE id = ?', [id], function(err) {
             if (err) {
                 return res.status(500).json({ error: 'Failed to delete event' });
             }
@@ -1119,7 +1119,7 @@ class SmartRefreshScheduler {
                     SELECT DISTINCT pa.user_id, pa.player_tag, pa.player_name, pa.last_api_refresh, pa.data_freshness
                     FROM player_accounts pa
                     JOIN users u ON pa.user_id = u.id
-                    WHERE pa.auto_refresh_enabled = 1
+                    WHERE pa.auto_refresh_enabled = TRUE
                     AND (pa.last_api_refresh IS NULL OR pa.last_api_refresh < ?)
                     AND (u.last_coc_activity IS NOT NULL AND u.last_coc_activity >= ?)
                     ORDER BY pa.last_api_refresh ASC
@@ -1373,7 +1373,7 @@ app.post('/api/refresh-all-players', authenticateToken, async (req, res) => {
         logger.info(`Bulk refreshing all players for user ${userId}...`);
         
         // Get all linked players for this user
-        db.all('SELECT * FROM player_accounts WHERE user_id = ? AND auto_refresh_enabled = 1', 
+        db.all('SELECT * FROM player_accounts WHERE user_id = ? AND auto_refresh_enabled = TRUE',
             [userId], async (err, linkedPlayers) => {
             if (err) {
                 return res.status(500).json({ error: 'Database error' });
