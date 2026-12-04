@@ -48,20 +48,28 @@ DATABASE SETUP (Neon/Postgres compatible)
 
 const db = require('./db');
 
+function runDatabaseSetup(query, description) {
+    db.run(query, (error) => {
+        if (error) {
+            logger.error('Database setup failed for %s: %s', description, error.message);
+        }
+    });
+}
+
 // CREATE USERS TABLE if it doesn't already exist
 // This table stores user account information
-db.run(`CREATE TABLE IF NOT EXISTS users (
+runDatabaseSetup(`CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     username TEXT UNIQUE NOT NULL,
     email TEXT UNIQUE NOT NULL,
     password TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     last_coc_activity TIMESTAMP
-)`);
+)`, 'users table');
 
 // CREATE EVENTS TABLE for news and events
 // This table stores CoC news and events information
-db.run(`CREATE TABLE IF NOT EXISTS events (
+runDatabaseSetup(`CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,    -- Unique event ID
     title TEXT NOT NULL,                     -- Event title (e.g., "Halloween Event 2024")
     emoji TEXT DEFAULT '',                   -- Emoji for the event (removed)
@@ -72,7 +80,7 @@ db.run(`CREATE TABLE IF NOT EXISTS events (
     is_active BOOLEAN DEFAULT 1,            -- Whether event should be displayed
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-)`);
+)`, 'events table');
 
 // Add new columns for real-time event data (migration-safe)
 db.serialize(() => {
@@ -96,7 +104,7 @@ db.serialize(() => {
 
 // CREATE PLAYER_ACCOUNTS TABLE for linking user accounts to CoC players
 // This table stores the connection between registered users and their CoC player tags
-db.run(`CREATE TABLE IF NOT EXISTS player_accounts (
+runDatabaseSetup(`CREATE TABLE IF NOT EXISTS player_accounts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,    -- Unique link ID
     user_id INTEGER NOT NULL,                -- References users.id
     player_tag TEXT NOT NULL,               -- CoC player tag (e.g., "#2PP")
@@ -106,7 +114,7 @@ db.run(`CREATE TABLE IF NOT EXISTS player_accounts (
     last_updated DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     UNIQUE(user_id, player_tag)           -- Prevent duplicate links
-)`);
+)`, 'player_accounts table');
 
 // ENHANCE PLAYER_ACCOUNTS TABLE with smart live data caching
 // Add columns for real-time data storage and tracking (migration-safe)
@@ -991,7 +999,7 @@ app.use('/api/proxy/coc', require('./routes/cocProxy')({ fetchCoCAPI, authentica
  
  // Refining helpers (local ratios + batch planner)
  // ensure refine_presets and refine_history tables exist for user data
- db.run(`CREATE TABLE IF NOT EXISTS refine_presets (
+ runDatabaseSetup(`CREATE TABLE IF NOT EXISTS refine_presets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER,
     name TEXT NOT NULL,
@@ -1007,8 +1015,8 @@ app.use('/api/proxy/coc', require('./routes/cocProxy')({ fetchCoCAPI, authentica
     focus BOOLEAN,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
- )`);
- db.run(`CREATE TABLE IF NOT EXISTS refine_history (
+ )`, 'refine_presets table');
+ runDatabaseSetup(`CREATE TABLE IF NOT EXISTS refine_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER,
     name TEXT,
@@ -1039,7 +1047,7 @@ app.use('/api/proxy/coc', require('./routes/cocProxy')({ fetchCoCAPI, authentica
     roi REAL,
     break_even_sell_price_per_unit REAL,
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
- )`);
+ )`, 'refine_history table');
 
  app.use('/api/refine', require('./routes/refine')({ db, authenticateToken }));
 
