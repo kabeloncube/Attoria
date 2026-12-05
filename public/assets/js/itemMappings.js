@@ -1301,8 +1301,20 @@ const ITEM_MAPPINGS = {
                 'HIDEOUT_CONSTRUCTION_KIT': 'UNIQUE_HIDEOUT',
                 'SIEGE_HAMMER': '2H_TOOL_SIEGEHAMMER',
                 'SIEGE_BANNER': 'SIEGE_BANNER',
-                'FISHERMAN\'S_JOURNAL_(PARTIALLY_FULL)': 'JOURNAL_FISHING',
-                
+
+                //journals
+                'FISHERMAN\'S_JOURNAL_(FULL)': 'JOURNAL_FISHING_FULL',
+                'Fisherman\'s Journal_(EMPTY)': 'JOURNAL_FISHING_EMPTY',
+                'Fisherman\'s_Trophy_Journal_(Full)': 'JOURNAL_TROPHY_FISHING_FULL',
+                'Fisherman\'s_Trophy_Journal_(Empty)': 'JOURNAL_TROPHY_FISHING_EMPTY',
+                'CROPPER\'S_JOURNAL_(FULL)': 'JOURNAL_FIBER_FULL',
+                'CROPPER\'S_JOURNAL_(EMPTY)': 'JOURNAL_FIBER_EMPTY',
+                'CROPPER\'S_TROPHY_JOURNAL_(FULL)': 'JOURNAL_TROPHY_FIBER_FULL',
+                'CROPPER\'S_TROPHY_JOURNAL_(EMPTY)': 'JOURNAL_TROPHY_FIBER_EMPTY',
+                'Gamekeepers_Journal_Full': 'JOURNAL_HIDE_FULL',
+                'Gamekeeper\'s_Journal_(Empty)': 'JOURNAL_HIDE_EMPTY',
+                'Gamekeeper\'s_Trophy_Journal_(Full)': 'JOURNAL_TROPHY_HIDE_FULL',
+                'Gamekeeper\'s_Trophy_Journal_(Empty)': 'JOURNAL_TROPHY_HIDE_EMPTY',
 
             // REFINED RESOURCES
             
