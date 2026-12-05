@@ -353,7 +353,7 @@ function renderMain(){
   let h = '<div class="section"><div class="section-title">Craft Settings</div><div class="settings-grid">';
   h += '<div class="sf"><label>Number of Items</label><input type="number" id="s-runs" value="'+settings.runs+'" min="1"></div>';
   h += '<div class="sf"><label id="rrrLabel">'+(settings.focus?'Effective Return Rate (%)':'Base Return Rate (%)')+'</label><input type="number" id="s-rrr" value="'+(settings.focus?(getEffectiveRrr()*100).toFixed(1):settings.rrr)+'" min="0" max="100" step="0.1"'+(settings.focus?' readonly':'')+'></div>';
-  h += '<div class="sf"><label>Station Rate (silver per 100 nutrition)</label><input type="number" id="s-station-rate" value="'+settings.stationRate+'" min="0"><span class="station-note">Item fee = item value × 0.1125 × rate ÷ 100</span></div>';
+  h += '<div class="sf"><label>Station Rate (silver per 100 nutrition)</label><input type="number" id="s-station-rate" value="'+settings.stationRate+'" min="0"></div>';
   h += '<div class="sf"><label>Selling Method</label><select id="s-sale-method"><option value="order"'+(settings.saleMethod==="order"?" selected":"")+'>Sell Order</option><option value="instant"'+(settings.saleMethod==="instant"?" selected":"")+'>Instant Sale</option></select></div>';
   h += '<div class="sf"><label>Total Selling Fees</label><div class="fee-rate" id="marketFeeRate">'+getMarketFeeRate().toFixed(1)+'%</div></div>';
   h += '<div class="sf"><label class="setting-label-spacer" aria-hidden="true">Options</label>';
