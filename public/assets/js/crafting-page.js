@@ -309,6 +309,8 @@ function refreshCalculatedValues(){
     const allPriced=recipe?recipe.ingredients.every((_,i)=>d['ing_'+i]>0):(d.matPrice||0)>0;
     const known=!!sell&&allPriced&&getItemValue(item.id)!==null;
     const profitPerItem=Math.round(sell*(1-getMarketFeeRate()/100)-cost);
+    setText("cost-label-"+item.id,"Total Cost ("+runs+" item"+(runs===1?"":"s")+")");
+    setText("output-count-"+item.id,runs+" item"+(runs===1?"":"s"));
     setText("cost-"+item.id,fmt(cost*runs));
     const itemValue=getItemValue(item.id);
     setText("item-value-"+item.id,itemValue===null?"Not entered":fmt(itemValue));
@@ -394,7 +396,7 @@ function renderMain(){
       h += '<div class="item-field"><label>Amount</label><input type="number" id="qty-'+item.id+'" value="'+(d.qty||1)+'" min="1"></div>';
       h += '<div class="item-field"><label>Material price per unit</label><input type="number" id="mat-'+item.id+'" value="'+(d.matPrice||'')+'" placeholder="Market price"></div>';
     }
-    h += '<div class="item-total"><span class="item-total-label">Total Cost ('+runs+' run'+(runs>1?'s':'')+')</span><span class="item-total-val" id="cost-'+item.id+'">'+fmt(cost)+'</span></div>';
+    h += '<div class="item-total"><span class="item-total-label" id="cost-label-'+item.id+'">Total Cost ('+runs+' item'+(runs===1?'':'s')+')</span><span class="item-total-val" id="cost-'+item.id+'">'+fmt(cost)+'</span></div>';
     h += '</div>';
   });
   h += '</div></div>';
@@ -417,7 +419,7 @@ function renderMain(){
     const resultTone=!known?"neutral":profitPerItem>=0?"pos":"neg";
     h += '<div class="item-card output-card '+resultClass+'" id="output-card-'+item.id+'">';
     h += '<div class="item-card-name">'+escH(item.name)+'</div>';
-    h += '<div class="item-card-sub">'+(TIER_LABELS[item.tier]||item.tier)+' &middot; '+runs+' run'+(runs>1?'s':'')+'</div>';
+    h += '<div class="item-card-sub">'+(TIER_LABELS[item.tier]||item.tier)+' &middot; <span id="output-count-'+item.id+'">'+runs+' item'+(runs===1?'':'s')+'</span></div>';
     const itemValue=getItemValue(item.id);
     h += '<div class="item-value-note">Item value: <strong id="item-value-'+item.id+'">'+(itemValue===null?'Not entered':fmt(itemValue))+'</strong> &middot; Station fee per item: <strong id="station-fee-'+item.id+'">'+(itemValue===null?'Unavailable':fmt(calcStationFee(item)))+'</strong></div>';
     h += '<div class="item-profit-status '+resultTone+'" id="profit-status-'+item.id+'"><span>'+resultText+'</span> <strong id="profit-amount-'+item.id+'">'+resultAmount+'</strong></div>';
