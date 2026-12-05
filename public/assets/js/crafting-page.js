@@ -309,6 +309,7 @@ function refreshCalculatedValues(){
     const allPriced=recipe?recipe.ingredients.every((_,i)=>d['ing_'+i]>0):(d.matPrice||0)>0;
     const known=!!sell&&allPriced&&getItemValue(item.id)!==null;
     const profitPerItem=Math.round(sell*(1-getMarketFeeRate()/100)-cost);
+    if(recipe)recipe.ingredients.forEach((ing,i)=>setText("ingredient-qty-"+item.id+"-"+i,ing.name+" ×"+(ing.qty*runs)));
     setText("cost-label-"+item.id,"Total Cost ("+runs+" item"+(runs===1?"":"s")+")");
     setText("output-count-"+item.id,runs+" item"+(runs===1?"":"s"));
     setText("cost-"+item.id,fmt(cost*runs));
@@ -386,7 +387,7 @@ function renderMain(){
       recipe.ingredients.forEach((ing, i) => {
         const price = d['ing_'+i] || '';
         h += '<div class="item-field">';
-        h += '<label>'+escH(ing.name)+' &times;'+ing.qty+'</label>';
+        h += '<label id="ingredient-qty-'+item.id+'-'+i+'">'+escH(ing.name)+' &times;'+ing.qty*runs+'</label>';
         h += '<input type="number" id="ing-'+item.id+'-'+i+'" value="'+(price||'')+'" placeholder="Price per unit">';
         h += '</div>';
       });
