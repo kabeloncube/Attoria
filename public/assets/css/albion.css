@@ -244,6 +244,10 @@ nav a {
 }
 
 .sale-tracker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
   position: fixed;
   right: 22px;
   bottom: 22px;
