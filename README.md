@@ -91,18 +91,11 @@ npm run pm2-logs
 
 ##  Documentation
 
-- [Production Deployment Guide](docs/PRODUCTION_DEPLOYMENT.md)
-- [API Documentation](docs/API.md)
-- [Development Guide](docs/guides/DEVELOPER_GUIDE.md)
 
-## 🔧 Available Scripts
 
-- `npm start` - Start production server
-- `npm run dev` - Start development server
-- `npm run docker-up` - Start Docker containers
-- `npm run pm2-start` - Start with PM2
-- `npm run migrate` - Run database migrations
-- `npm run backup` - Create database backup
+##  Available Scripts
+
+
 
 ##  Features
 
@@ -120,7 +113,7 @@ npm run pm2-logs
 - Multi-city price comparison
 
 
-## 📞 Support
+##  Support
 
 For support, please check the documentation or create an issue in the repository.
 # Attoria
