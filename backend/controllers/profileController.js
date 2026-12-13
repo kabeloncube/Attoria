@@ -1,4 +1,5 @@
 const logger = require('../logger');
+const COC_PROXY_BASE_URL = 'https://cocproxy.royaleapi.dev/v1';
 
 module.exports = function createProfileController(deps) {
   const { db, fetchCoCAPI, fetchCoCAPIWithPlayerToken, sanitizeInput } = deps;
@@ -17,7 +18,7 @@ module.exports = function createProfileController(deps) {
 
       try {
         // Validate token by calling a simple endpoint
-        const testResponse = await fetch(`${process.env.COC_API_BASE_URL || 'https://api.clashofclans.com/v1'}/locations`, {
+        const testResponse = await fetch(`${COC_PROXY_BASE_URL}/locations`, {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${playerToken}`,

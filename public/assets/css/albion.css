@@ -1322,6 +1322,129 @@ footer.site-footer {
   .footer-break { display: none; }
 }
 
+/* ============================================================
+   SHARED FORGE COMPONENT LANGUAGE
+   Page-specific styles may control layout, but these rules keep
+   panels, cards, hover states, and corner details consistent.
+   ============================================================ */
+.card,
+.section,
+.g-panel,
+.item-card,
+.crop-row-card,
+.shop-item,
+.stat,
+.scaling-card,
+.res-card,
+.recommendation-card,
+.profitability-card,
+.comparison-card {
+  position: relative;
+  background: linear-gradient(145deg, var(--ash), var(--charcoal));
+  border: 1px solid rgba(200, 134, 10, 0.14);
+  border-top-color: rgba(200, 134, 10, 0.28);
+  transition: transform var(--transition-base),
+              border-color var(--transition-base),
+              box-shadow var(--transition-base),
+              background var(--transition-base);
+}
+
+.card::after,
+.section::after,
+.g-panel::after,
+.item-card::after,
+.crop-row-card::after,
+.shop-item::after,
+.stat::after,
+.scaling-card::after,
+.res-card::after,
+.recommendation-card::after,
+.profitability-card::after,
+.comparison-card::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-right: 1px solid var(--ember);
+  border-bottom: 1px solid var(--ember);
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.card:hover,
+.section:hover,
+.g-panel:hover,
+.item-card:hover,
+.crop-row-card:hover,
+.shop-item:hover,
+.stat:hover,
+.scaling-card:hover,
+.res-card:hover,
+.recommendation-card:hover,
+.profitability-card:hover,
+.comparison-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(200, 134, 10, 0.36);
+  box-shadow: var(--shadow-lg);
+}
+
+.card input,
+.section input,
+.g-panel input,
+.item-card input,
+.crop-row-card input,
+.stat input,
+.scaling-card input,
+.res-card input,
+.recommendation-card input,
+.profitability-card input,
+.comparison-card input,
+.card select,
+.section select,
+.g-panel select,
+.item-card select,
+.crop-row-card select,
+.stat select,
+.scaling-card select,
+.res-card select,
+.recommendation-card select,
+.profitability-card select,
+.comparison-card select {
+  background-color: var(--void);
+  border-color: var(--dust);
+  color: var(--parchment);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.card input:focus,
+.section input:focus,
+.g-panel input:focus,
+.item-card input:focus,
+.crop-row-card input:focus,
+.stat input:focus,
+.scaling-card input:focus,
+.res-card input:focus,
+.recommendation-card input:focus,
+.profitability-card input:focus,
+.comparison-card input:focus,
+.card select:focus,
+.section select:focus,
+.g-panel select:focus,
+.item-card select:focus,
+.crop-row-card select:focus,
+.stat select:focus,
+.scaling-card select:focus,
+.res-card select:focus,
+.recommendation-card select:focus,
+.profitability-card select:focus,
+.comparison-card select:focus {
+  border-color: var(--ember);
+  box-shadow: 0 0 0 1px rgba(200, 134, 10, 0.18);
+  outline: none;
+}
+
 @media (max-width: 768px) {
   .nav {
     flex-wrap: wrap;

@@ -2,47 +2,21 @@
    TOKENS
 ══════════════════════════════════════ */
 :root {
-  --void:      #060408;
-  --ash:       #0e0b12;
-  --charcoal:  #181420;
-  --stone:     #231d2c;
-  --dust:      #362d42;
+  --font-d:    var(--font-family-display);
+  --font-b:    var(--font-family-base);
   --mortar:    #4a4058;
-  --ember:     #c8860a;
-  --gold:      #e8a820;
-  --pale-gold: #f5d070;
   --gold-dim:  #7a5208;
-  --blood:     #8b1a1a;
-  --crimson:   #c0392b;
-  --silver:    #a09ab0;
-  --mist:      #6b6478;
-  --parchment: #d4c9a8;
   --success:   #4a9e6a;
   --purple:    #8060d0;
   --teal:      #2a9080;
   --blue:      #2060c0;
-  --font-d: 'Cinzel', serif;
-  --font-b: 'Crimson Text', serif;
 }
 
-*{margin:0;padding:0;box-sizing:border-box;}
 html{scroll-behavior:smooth;}
 
 body {
-  background: var(--void);
-  color: var(--parchment);
-  font-family: var(--font-b);
-  font-size: 15px;
   min-height: 100vh;
   overflow-x: hidden;
-}
-
-body::before {
-  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
-  background:
-    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(200,134,10,0.06) 0%, transparent 60%),
-    radial-gradient(ellipse 40% 50% at 90% 80%, rgba(139,26,26,0.04) 0%, transparent 55%),
-    repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.004) 2px, rgba(255,255,255,0.004) 4px);
 }
 
 /* ══════════════════════════════════════

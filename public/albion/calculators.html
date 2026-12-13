@@ -136,11 +136,6 @@
         <option value="caerleon">Caerleon</option>
       </select>
     </label>
-    <div class="crop-yield-info">
-      <span>Base harvest per planted seed</span>
-      <strong>9 units</strong>
-      <span class="hint">Gross sales = harvested units × sell price per item. Seed costs and returned seed value are shown separately and are not deducted.</span>
-    </div>
   </div>
   <div class="crop-list" id="crop-body"></div>
   <p class="empty" id="crop-empty">No crops selected yet — click <strong>+ Add crop or herb</strong> to choose from the list.</p>
@@ -817,6 +812,7 @@ render();
     caerleon:['Herbs'],
   };
   const cityBonusRate = 0.10;
+  const earthwormDropRate = 0.07;
   const storageKey = 'alb_crops_v1';
   let planted = [];
   let nextId = 1;
@@ -908,7 +904,7 @@ render();
       const seedCost = Math.max(0,Number(item.seedCost)||0);
       const sellPrice = Math.max(0,Number(item.sellPrice)||0);
       const returned = Math.floor(count*crop.seedRate/100);
-      const harvest = count*9*(hasCityBonus(crop)?1+cityBonusRate:1);
+      const harvest = count*9*(hasCityBonus(crop)?1+cityBonusRate:1)*(1-earthwormDropRate);
       const cost = count*seedCost;
       const sales = harvest*sellPrice;
       const profit = sales;

@@ -206,7 +206,7 @@ app.use(helmet({
             ],
             scriptSrc: ["'self'", "'unsafe-inline'"],
             imgSrc: ["'self'", "data:", "https:"],
-            connectSrc: ["'self'", "https://api.clashofclans.com"]
+            connectSrc: ["'self'", "https://cocproxy.royaleapi.dev"]
         }
     }
 }));
@@ -251,7 +251,7 @@ app.use(session({
 }));
 
 // CoC API configuration
-const COC_API_BASE_URL = 'https://api.clashofclans.com/v1';
+const COC_PROXY_BASE_URL = 'https://cocproxy.royaleapi.dev/v1';
 const COC_API_KEY = process.env.COC_API_KEY;
 
 // Redis client for caching CoC responses (optional). Uses REDIS_URL env var when present.
@@ -372,7 +372,7 @@ async function fetchCoCAPI(endpoint) {
         const cached = await redisGet(key);
         if (cached != null) return cached;
 
-        const response = await fetch(`${COC_API_BASE_URL}${endpoint}`, {
+        const response = await fetch(`${COC_PROXY_BASE_URL}${endpoint}`, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${COC_API_KEY}`,
@@ -397,7 +397,7 @@ async function fetchCoCAPI(endpoint) {
 // Helper function to make CoC API requests with player's token (for verification)
 async function fetchCoCAPIWithPlayerToken(endpoint, playerToken) {
     try {
-        const response = await fetch(`${COC_API_BASE_URL}${endpoint}`, {
+        const response = await fetch(`${COC_PROXY_BASE_URL}${endpoint}`, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${playerToken}`,
@@ -1510,7 +1510,7 @@ app.post('/api/debug-token', async (req, res) => {
     
     // Test 1: Direct API call
     try {
-        const response = await fetch(`${COC_API_BASE_URL}/locations`, {
+        const response = await fetch(`${COC_PROXY_BASE_URL}/locations`, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${token}`,
@@ -1536,7 +1536,7 @@ app.post('/api/debug-token', async (req, res) => {
     // Test 2: Try uppercase
     if (token !== token.toUpperCase()) {
         try {
-            const response = await fetch(`${COC_API_BASE_URL}/locations`, {
+            const response = await fetch(`${COC_PROXY_BASE_URL}/locations`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token.toUpperCase()}`,
@@ -1579,7 +1579,7 @@ app.post('/api/debug-token', async (req, res) => {
 app.get('/api/coc-status', async (req, res) => {
     const status = {
         serverApiKey: !!COC_API_KEY,
-        apiBaseUrl: COC_API_BASE_URL,
+        apiBaseUrl: COC_PROXY_BASE_URL,
         canAccessAPI: false,
         error: null
     };
@@ -1587,7 +1587,7 @@ app.get('/api/coc-status', async (req, res) => {
     if (COC_API_KEY) {
         try {
             // Test our server's API key
-            const testResponse = await fetch(`${COC_API_BASE_URL}/locations`, {
+            const testResponse = await fetch(`${COC_PROXY_BASE_URL}/locations`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${COC_API_KEY}`,
