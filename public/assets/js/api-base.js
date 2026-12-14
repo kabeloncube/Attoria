@@ -1,6 +1,10 @@
 (function(){
   if(typeof window==='undefined') return;
 
+  localStorage.removeItem('authToken');
+  localStorage.removeItem('currentUser');
+  localStorage.removeItem('jwt_token');
+
   // The static frontend is served by Cloudflare Pages while the API runs on
   // Render. A page may override this before this file loads when needed.
   const isLocalhost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);

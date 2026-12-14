@@ -3,8 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const logger = require('../logger');
 
-module.exports = function depsFactory(deps) {
-  const { db, authenticateToken } = deps;
+module.exports = function createRefineRouter() {
   const router = express.Router();
 
   // -----------------------------
@@ -62,14 +61,6 @@ module.exports = function depsFactory(deps) {
     'Martlock': 'hide',
     'Fort Sterling': 'wood',
     'Bridgewatch': 'rock'
-  };
-
-  const RESOURCE_NAMES = {
-    'ore': { raw: 'Ore', refined: 'Metal Bars' },
-    'fiber': { raw: 'Fiber', refined: 'Cloth' },
-    'hide': { raw: 'Hide', refined: 'Leather' },
-    'wood': { raw: 'Wood', refined: 'Planks' },
-    'rock': { raw: 'Rock', refined: 'Stone Blocks' }
   };
 
   const REFINING_RECIPES = {
@@ -215,24 +206,6 @@ module.exports = function depsFactory(deps) {
         focus: Boolean(params.focus)
       });
 
-      if (req.user && req.user.id) {
-        const name = `T${results.tier} ${RESOURCE_NAMES[results.resourceType]?.refined || ''} - ${results.city}`;
-        const stmt = db.prepare(`INSERT INTO refine_history
-          (user_id, name, quantity, raw_price, prev_tier_price, refined_price, station_cost, premium, focus,
-           rrr, raw_required, prev_tier_required, returned_raw, returned_prev_tier, effective_raw_used,
-           effective_prev_tier_used, material_cost, total_production_cost, gross_sale_value, market_tax_rate,
-           market_tax, net_sale_value, net_profit, profit_per_unit, profit_margin, roi, break_even_sell_price_per_unit)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
-        stmt.run(
-          req.user.id, name, results.quantity, results.rawPrice, results.prevTierPrice, results.refinedPrice, results.stationCost,
-          results.premium ? 1 : 0, results.focus ? 1 : 0,
-          results.rrr, results.rawRequired, results.prevTierRequired, results.returnedRaw, results.returnedPrevTier,
-          results.effectiveRawUsed, results.effectivePrevTierUsed, results.materialCost, results.totalProductionCost,
-          results.grossSaleValue, results.marketTaxRate, results.marketTax, results.netSaleValue, results.netProfit,
-          results.profitPerUnit, results.profitMargin, results.roi, results.breakEvenSellPricePerUnit,
-          (err) => { if (err) logger.warn('Failed to save history: %s', err.message); }
-        );
-      }
       res.json(results);
     } catch (err) {
       logger.error('Calculate endpoint error: %O', err);
@@ -264,57 +237,6 @@ module.exports = function depsFactory(deps) {
       logger.error('Simulate endpoint error: %O', err);
       res.status(500).json({ error: 'Server error' });
     }
-  });
-
-  // -------------------------------------------------
-  // PRESets & HISTORY endpoints (authenticated only)
-  // -------------------------------------------------
-  router.use(authenticateToken);
-
-  // presets
-  router.get('/presets', (req, res) => {
-    db.all('SELECT * FROM refine_presets WHERE user_id = ? ORDER BY created_at DESC', [req.user.id], (err, rows) => {
-      if (err) return res.status(500).json({ error: 'Failed to fetch presets' });
-      res.json({ presets: rows });
-    });
-  });
-
-  router.post('/presets', express.json(), (req, res) => {
-    const p = req.body;
-    if (!p.name) return res.status(400).json({ error: 'Preset name required' });
-    db.run(`INSERT INTO refine_presets
-      (user_id, name, resource_type, tier, city, quantity, raw_price, prev_tier_price, refined_price, station_cost, premium, focus)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-      [req.user.id, p.name, p.resourceType, p.tier, p.city, p.quantity, p.rawPrice, p.prevTierPrice, p.refinedPrice, p.stationCost, p.premium?1:0, p.focus?1:0],
-      function(err) {
-        if (err) return res.status(500).json({ error: 'Failed to save preset' });
-        res.json({ id: this.lastID });
-      }
-    );
-  });
-
-  router.delete('/presets/:id', (req, res) => {
-    const id = req.params.id;
-    db.run('DELETE FROM refine_presets WHERE id = ? AND user_id = ?', [id, req.user.id], function(err) {
-      if (err) return res.status(500).json({ error: 'Failed to delete preset' });
-      if (this.changes === 0) return res.status(404).json({ error: 'Preset not found' });
-      res.json({ message: 'Preset deleted' });
-    });
-  });
-
-  // history
-  router.get('/history', (req, res) => {
-    db.all('SELECT * FROM refine_history WHERE user_id = ? ORDER BY timestamp DESC LIMIT 100', [req.user.id], (err, rows) => {
-      if (err) return res.status(500).json({ error: 'Failed to fetch history' });
-      res.json({ history: rows });
-    });
-  });
-
-  router.delete('/history', (req, res) => {
-    db.run('DELETE FROM refine_history WHERE user_id = ?', [req.user.id], function(err) {
-      if (err) return res.status(500).json({ error: 'Failed to clear history' });
-      res.json({ message: 'History cleared' });
-    });
   });
 
   return router;

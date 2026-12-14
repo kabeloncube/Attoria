@@ -1,7 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 
-module.exports = function({ fetchCoCAPI, authenticateToken }) {
+module.exports = function({ fetchCoCAPI }) {
   const router = express.Router();
 
   // rate limiter for CoC proxy endpoints
@@ -89,6 +89,16 @@ module.exports = function({ fetchCoCAPI, authenticateToken }) {
       res.json(data);
     } catch (err) {
       res.status(500).json({ error: 'Proxy error', message: err.message });
+    }
+  });
+
+  router.get('/leagues/clans', cocLimiter, async (req, res) => {
+    try {
+      const { locationId = 'global', limit = 50 } = req.query;
+      const data = await fetchCoCAPI(`/locations/${encodeURIComponent(locationId)}/rankings/clans?limit=${encodeURIComponent(limit)}`);
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to fetch clan rankings', message: err.message });
     }
   });
 

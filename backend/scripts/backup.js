@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const pool = require('./db');
 const logger = require('./logger');
+const profitabilityHistory = require('../services/profitabilityHistory');
 
 async function backup() {
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -16,25 +17,17 @@ async function backup() {
 
     try {
         logger.info('Starting database backup...');
+        await profitabilityHistory.ensureSchema();
 
-        // Backup users
-        const users = await pool.query('SELECT * FROM users');
-        logger.info(`Backed up ${users.rows.length} users`);
-
-        // Backup events
-        const events = await pool.query('SELECT * FROM events');
-        logger.info(`Backed up ${events.rows.length} events`);
-
-        // Backup player accounts
-        const playerAccounts = await pool.query('SELECT * FROM player_accounts');
-        logger.info(`Backed up ${playerAccounts.rows.length} player accounts`);
+        const marketData = await pool.query('SELECT * FROM albion_profitability_market_data');
+        const historySync = await pool.query('SELECT * FROM albion_profitability_history_sync');
+        logger.info(`Backed up ${marketData.rows.length} Albion market rows and ${historySync.rows.length} sync records`);
 
         // Write backup file
         const backup = {
             timestamp: new Date().toISOString(),
-            users: users.rows,
-            events: events.rows,
-            player_accounts: playerAccounts.rows,
+            albion_profitability_market_data: marketData.rows,
+            albion_profitability_history_sync: historySync.rows,
         };
 
         fs.writeFileSync(backupFile, JSON.stringify(backup, null, 2));

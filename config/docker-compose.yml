@@ -51,8 +51,6 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your environment or Compose .env file}
       DB_NAME: ${DB_NAME:-attoria_db}
       REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your environment or Compose .env file}
-      SESSION_SECRET: ${SESSION_SECRET}
       COC_API_KEY: ${COC_API_KEY}
       COC_CACHE_TTL: ${COC_CACHE_TTL:-300}
     depends_on:
@@ -83,8 +81,6 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your environment or Compose .env file}
       DB_NAME: ${DB_NAME:-attoria_db}
       REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your environment or Compose .env file}
-      SESSION_SECRET: ${SESSION_SECRET}
       COC_API_KEY: ${COC_API_KEY}
       COC_CACHE_TTL: ${COC_CACHE_TTL:-300}
     depends_on:

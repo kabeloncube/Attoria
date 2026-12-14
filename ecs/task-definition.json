@@ -25,8 +25,6 @@
         { "name": "DB_PASSWORD", "value": "<DB_PASSWORD>" },
         { "name": "DB_NAME", "value": "<DB_NAME>" },
         { "name": "REDIS_URL", "value": "<REDIS_URL>" },
-        { "name": "JWT_SECRET", "value": "<JWT_SECRET>" },
-        { "name": "SESSION_SECRET", "value": "<SESSION_SECRET>" },
         { "name": "COC_API_KEY", "value": "<COC_API_KEY>" },
         { "name": "COC_CACHE_TTL", "value": "300" }
       ],

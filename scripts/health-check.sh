@@ -53,20 +53,16 @@ test_endpoint "$BASE_URL/" "Home Page"
 test_endpoint "$BASE_URL/api/coc-status" "CoC API Status"
 
 echo ""
-echo "🔐 Authentication:"
-# Test rate limiting (should fail after multiple attempts)
-echo -n "  Rate Limiting: "
-COUNT=0
-for i in {1..6}; do
-    STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/login" -X POST -d '{}' -H "Content-Type: application/json" 2>/dev/null)
-    COUNT=$((COUNT+1))
+echo "🔐 Account APIs:"
+for endpoint in /api/login /api/register; do
+    STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL$endpoint" -X POST -d '{}' -H "Content-Type: application/json" 2>/dev/null)
+    if [ "$STATUS" = "404" ]; then
+        echo -e "  ${GREEN}✓${NC} $endpoint disabled"
+        ((HEALTHY++))
+    else
+        echo -e "  ${YELLOW}⚠${NC} $endpoint returned HTTP $STATUS"
+    fi
 done
-if [ "$STATUS" != "200" ]; then
-    echo -e "${GREEN}✓${NC} Rate limiting active (got HTTP $STATUS after multiple requests)"
-    ((HEALTHY++))
-else
-    echo -e "${YELLOW}⚠${NC} Rate limiting may not be working"
-fi
 
 echo ""
 echo "📈 Performance Tests:"

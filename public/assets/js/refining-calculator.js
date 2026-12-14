@@ -4,58 +4,6 @@
    ======================================== */
 
 // ========================================
-// API & AUTHENTICATION HELPERS
-// ========================================
-
-/**
- * Get JWT token from localStorage
- */
-function getAuthToken() {
-  const token = localStorage.getItem('jwt_token');
-  return token ? `Bearer ${token}` : null;
-}
-
-/**
- * Check if user is authenticated
- */
-function isAuthenticated() {
-  return !!localStorage.getItem('jwt_token');
-}
-
-/**
- * Make authenticated API request
- */
-async function apiRequest(endpoint, method = 'GET', body = null) {
-  const options = {
-    method,
-    headers: {
-      'Content-Type': 'application/json'
-    }
-  };
-  
-  const token = getAuthToken();
-  if (token) {
-    options.headers['Authorization'] = token;
-  }
-  
-  if (body) {
-    options.body = JSON.stringify(body);
-  }
-  
-  try {
-    const response = await fetch(endpoint, options);
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || `API Error: ${response.status}`);
-    }
-    return await response.json();
-  } catch (error) {
-    console.error(`API Request Error (${endpoint}):`, error);
-    throw error;
-  }
-}
-
-// ========================================
 // CONSTANTS & CONFIGURATION
 // ========================================
 
@@ -99,44 +47,17 @@ const RRR_NON_BONUS_CITY_FOCUS = 0.435; // 43.5%
 const RRR_PERSONAL_ISLAND_FOCUS = 0.435; // 43.5%
 
 // ========================================
-// API & AUTHENTICATION HELPERS
+// API helper
 // ========================================
 
-/**
- * Get JWT token from localStorage
- */
-function getAuthToken() {
-  const token = localStorage.getItem('jwt_token');
-  return token ? `Bearer ${token}` : null;
-}
-
-/**
- * Check if user is authenticated
- */
-function isAuthenticated() {
-  return !!localStorage.getItem('jwt_token');
-}
-
-/**
- * Make authenticated API request
- */
 async function apiRequest(endpoint, method = 'GET', body = null) {
   const options = {
     method,
-    headers: {
-      'Content-Type': 'application/json'
-    }
+    headers: { 'Content-Type': 'application/json' }
   };
-  
-  const token = getAuthToken();
-  if (token) {
-    options.headers['Authorization'] = token;
-  }
-  
   if (body) {
     options.body = JSON.stringify(body);
   }
-  
   try {
     const response = await fetch(endpoint, options);
     if (!response.ok) {
@@ -173,7 +94,7 @@ function calculateRRR(city, resourceType, useFocus) {
 }
 
 /**
- * Main calculation function - uses backend API if authenticated, falls back to local calculation
+ * Main calculation function - uses the public backend API, with a local fallback
  */
 async function calculateProfit() {
   // Get inputs
@@ -196,18 +117,13 @@ async function calculateProfit() {
 
   const stationCost = stationCostPerUnit * quantity;
 
-  // If authenticated, use backend API
-  if (isAuthenticated()) {
-    try {
-      const result = await apiRequest('/api/refine/calculate', 'POST', {
-        quantity, rawPrice, prevTierPrice, refinedPrice, stationCost,
-        city, resourceType, tier, premium, focus
-      });
-      return result;
-    } catch (error) {
-      console.warn('Backend calculation failed, falling back to local:', error);
-      // Fall through to local calculation
-    }
+  try {
+    return await apiRequest('/api/refine/calculate', 'POST', {
+      quantity, rawPrice, prevTierPrice, refinedPrice, stationCost,
+      city, resourceType, tier, premium, focus
+    });
+  } catch (error) {
+    console.warn('Backend calculation failed, falling back to local:', error);
   }
 
   // Local calculation fallback
@@ -543,18 +459,6 @@ async function savePreset() {
     focus: document.getElementById('focus').checked
   };
 
-  if (isAuthenticated()) {
-    try {
-      await apiRequest('/api/refine/presets', 'POST', preset);
-      document.getElementById('preset-name').value = '';
-      loadPresets();
-      return;
-    } catch (error) {
-      console.warn('Failed to save preset to backend:', error);
-    }
-  }
-
-  // Fallback to localStorage
   let presets = JSON.parse(localStorage.getItem('refining-presets') || '[]');
   presets.push(preset);
   localStorage.setItem('refining-presets', JSON.stringify(presets));
@@ -563,20 +467,8 @@ async function savePreset() {
 }
 
 async function loadPresets() {
-  let presets = [];
   const grid = document.getElementById('preset-grid');
-
-  if (isAuthenticated()) {
-    try {
-      const data = await apiRequest('/api/refine/presets', 'GET');
-      presets = data.presets || [];
-    } catch (error) {
-      console.warn('Failed to load presets from backend:', error);
-      presets = JSON.parse(localStorage.getItem('refining-presets') || '[]');
-    }
-  } else {
-    presets = JSON.parse(localStorage.getItem('refining-presets') || '[]');
-  }
+  const presets = JSON.parse(localStorage.getItem('refining-presets') || '[]');
 
   if (presets.length === 0) {
     grid.innerHTML = '<p style="color: var(--color-text-secondary); grid-column: 1 / -1;">No saved presets yet. Save your current setup above.</p>';
@@ -599,21 +491,8 @@ async function loadPresets() {
 }
 
 async function applyPreset(index) {
-  let preset;
-  if (isAuthenticated()) {
-    try {
-      const data = await apiRequest('/api/refine/presets', 'GET');
-      const presets = data.presets || [];
-      preset = presets[index];
-    } catch (error) {
-      const localPresets = JSON.parse(localStorage.getItem('refining-presets') || '[]');
-      preset = localPresets[index];
-    }
-  } else {
-    const localPresets = JSON.parse(localStorage.getItem('refining-presets') || '[]');
-    preset = localPresets[index];
-  }
-
+  const localPresets = JSON.parse(localStorage.getItem('refining-presets') || '[]');
+  const preset = localPresets[index];
   if (!preset) return;
 
   document.getElementById('resource-type').value = preset.resourceType;
@@ -632,23 +511,6 @@ async function applyPreset(index) {
 
 async function deletePreset(index) {
   if (!confirm('Delete this preset?')) return;
-
-  if (isAuthenticated()) {
-    try {
-      const data = await apiRequest('/api/refine/presets', 'GET');
-      const presets = data.presets || [];
-      const preset = presets[index];
-      if (preset && preset.id) {
-        await apiRequest(`/api/refine/presets/${preset.id}`, 'DELETE');
-      }
-      loadPresets();
-      return;
-    } catch (error) {
-      console.warn('Failed to delete preset from backend:', error);
-    }
-  }
-
-  // Fallback to localStorage
   let presets = JSON.parse(localStorage.getItem('refining-presets') || '[]');
   presets.splice(index, 1);
   localStorage.setItem('refining-presets', JSON.stringify(presets));
@@ -660,29 +522,6 @@ async function deletePreset(index) {
 // ========================================
 
 async function saveToHistory(results) {
-  // Only save if authenticated (backend handles storage)
-  if (isAuthenticated()) {
-    try {
-      await apiRequest('/api/refine/calculate', 'POST', {
-        quantity: results.quantity,
-        rawPrice: results.rawPrice,
-        prevTierPrice: results.prevTierPrice,
-        refinedPrice: results.refinedPrice,
-        stationCost: results.stationCost,
-        city: results.city,
-        resourceType: results.resourceType,
-        tier: results.tier,
-        premium: results.premium,
-        focus: results.focus
-      });
-      loadHistory();
-      return;
-    } catch (error) {
-      console.warn('Failed to save history to backend:', error);
-    }
-  }
-
-  // Fallback to localStorage for non-authenticated users
   const resourceName = RESOURCE_NAMES[results.resourceType];
   const historyItem = {
     timestamp: new Date().toISOString(),
@@ -698,20 +537,8 @@ async function saveToHistory(results) {
 }
 
 async function loadHistory() {
-  let history = [];
   const list = document.getElementById('history-list');
-
-  if (isAuthenticated()) {
-    try {
-      const data = await apiRequest('/api/refine/history', 'GET');
-      history = data.history || [];
-    } catch (error) {
-      console.warn('Failed to load history from backend:', error);
-      history = JSON.parse(localStorage.getItem('refining-history') || '[]');
-    }
-  } else {
-    history = JSON.parse(localStorage.getItem('refining-history') || '[]');
-  }
+  const history = JSON.parse(localStorage.getItem('refining-history') || '[]');
 
   if (history.length === 0) {
     list.innerHTML = '<p style="color: var(--color-text-secondary);">No calculation history yet.</p>';
@@ -748,18 +575,6 @@ async function loadHistory() {
 
 async function clearHistory() {
   if (!confirm('Clear all calculation history?')) return;
-
-  if (isAuthenticated()) {
-    try {
-      await apiRequest('/api/refine/history', 'DELETE');
-      loadHistory();
-      return;
-    } catch (error) {
-      console.warn('Failed to clear history from backend:', error);
-    }
-  }
-
-  // Fallback to localStorage
   localStorage.removeItem('refining-history');
   loadHistory();
 }
@@ -876,33 +691,21 @@ async function runReinvestmentSimulation() {
   }
 
   let simulation;
-  if (isAuthenticated()) {
-    try {
-      simulation = await apiRequest('/api/refine/simulate', 'POST', {
-        quantity: results.quantity,
-        rawPrice: results.rawPrice,
-        prevTierPrice: results.prevTierPrice,
-        stationCost: results.stationCost,
-        stationCostPerUnit: results.stationCostPerUnit,
-        tier: results.tier,
-        city: results.city,
-        resourceType: results.resourceType,
-        premium: results.premium,
-        focus: results.focus
-      });
-    } catch (error) {
-      console.warn('Backend simulation failed, using local calculation:', error);
-      simulation = simulateReinvestment(
-        results.quantity,
-        results.rrr,
-        results.rawPrice,
-        results.prevTierPrice,
-        results.stationCostPerUnit ?? (results.stationCost / results.quantity),
-        results.premium,
-        results.tier
-      );
-    }
-  } else {
+  try {
+    simulation = await apiRequest('/api/refine/simulate', 'POST', {
+      quantity: results.quantity,
+      rawPrice: results.rawPrice,
+      prevTierPrice: results.prevTierPrice,
+      stationCost: results.stationCost,
+      stationCostPerUnit: results.stationCostPerUnit,
+      tier: results.tier,
+      city: results.city,
+      resourceType: results.resourceType,
+      premium: results.premium,
+      focus: results.focus
+    });
+  } catch (error) {
+    console.warn('Backend simulation failed, using local calculation:', error);
     simulation = simulateReinvestment(
       results.quantity,
       results.rrr,

@@ -59,9 +59,6 @@ npm run install-backend
 cp .env.production .env
 # Edit .env with your configuration
 
-# Run database migrations
-npm run migrate
-
 # Start development server
 npm run dev
 ```
@@ -73,8 +70,6 @@ npm run dev
 # Build and start containers
 npm run docker-up
 
-# Run migrations
-docker-compose -f config/docker-compose.yml exec app-1 npm run migrate
 ```
 
 ### PM2

@@ -34,8 +34,6 @@ if [ ! -f ".env" ]; then
     echo "📝 Creating .env file..."
     cp .env.production .env
     echo "⚠️  Please update .env with your actual values:"
-    echo "   - JWT_SECRET: run 'node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
-    echo "   - SESSION_SECRET: run 'node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
     echo "   - COC_API_KEY: your actual API key"
 else
     echo "✓ .env file already exists"

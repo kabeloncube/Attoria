@@ -39,14 +39,10 @@
   - ✅ Error handling
   - ✅ Connection testing
   
-- **`migrations-pg.js`** - Database schema migrations
-  - ✅ Users table with indexes
-  - ✅ Events table with source tracking
-  - ✅ Player accounts with caching
-  - ✅ Performance indexes
+- **`migrations-pg.js`** - Retained no-op migration command; account tables are not created.
 
 - **`scripts/backup.js`** - Automated backups
-  - ✅ Daily full database backups
+  - ✅ Albion profitability history backups
   - ✅ 30-day retention policy
   - ✅ JSON format for easy restore
 
@@ -136,9 +132,6 @@ mkdir -p ssl
 # Start everything
 docker-compose up -d
 
-# Run migrations
-docker-compose exec app-1 npm run migrate
-
 # Check health
 curl http://localhost/health
 ```
@@ -153,9 +146,6 @@ npm install
 
 # Copy environment
 cp .env.production .env
-
-# Run migrations
-npm run migrate
 
 # Start with PM2
 npm run pm2-start
@@ -189,7 +179,7 @@ attoria/
 ├── server.js                       # Enhanced with logging
 ├── logger.js                       # Winston logger setup
 ├── db.js                           # PostgreSQL pool
-├── migrations-pg.js                # Database schema
+├── migrations-pg.js                # Disabled account-schema migrations
 ├── scripts/
 │   └── backup.js                   # Backup script
 ├── PRODUCTION_DEPLOYMENT.md        # Full deployment guide
@@ -202,12 +192,11 @@ attoria/
 
 ### Immediate (Before Launch)
 1. ✅ Install new dependencies: `npm install pg winston`
-2. ✅ Generate strong secrets (see PRODUCTION_DEPLOYMENT.md)
+2. ✅ Configure database and API credentials
 3. ✅ Set up PostgreSQL database
 4. ✅ Create SSL certificates (Let's Encrypt)
 5. ✅ Configure domain & DNS
 6. ✅ Test with `docker-compose up`
-7. ✅ Run database migrations
 
 ### Pre-Launch Testing
 1. Load test with 10K+ concurrent users

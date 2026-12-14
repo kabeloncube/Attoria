@@ -6,10 +6,6 @@ JavaScript for the dedicated events page with filtering, settings, and
 full event management interface.
 */
 
-// Authentication variables (same as main app)
-let currentUser = null;
-let authToken = localStorage.getItem('authToken');
-
 // Page state
 let currentFilters = {
     event: 'all',
@@ -23,7 +19,6 @@ INITIALIZATION
 */
 
 document.addEventListener('DOMContentLoaded', () => {
-    checkAuthState();
     initializeEventsPage();
     setupEventListeners();
 });
@@ -47,71 +42,11 @@ function initializeEventsPage() {
 
 /*
 =============================================================================
-AUTHENTICATION (SHARED WITH MAIN APP)
-=============================================================================
-*/
-
-function checkAuthState() {
-    if (authToken) {
-        currentUser = JSON.parse(localStorage.getItem('currentUser'));
-        updateAuthUI();
-    }
-}
-
-function updateAuthUI() {
-    const authButtons = document.getElementById('authButtons');
-    const loggedInUser = document.getElementById('loggedInUser');
-    const welcomeMessage = document.getElementById('welcomeMessage');
-    
-    if (currentUser) {
-        authButtons.style.display = 'none';
-        loggedInUser.style.display = 'flex';
-        welcomeMessage.textContent = `Welcome, ${currentUser.username}!`;
-    } else {
-        authButtons.style.display = 'flex';
-        loggedInUser.style.display = 'none';
-    }
-}
-
-function logout() {
-    authToken = null;
-    currentUser = null;
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('currentUser');
-    updateAuthUI();
-}
-
-/*
-=============================================================================
 EVENT LISTENERS
 =============================================================================
 */
 
 function setupEventListeners() {
-    // Auth buttons
-    const loginButton = document.getElementById('loginButton');
-    const registerButton = document.getElementById('registerButton');
-    const logoutButton = document.getElementById('logoutButton');
-    
-    if (loginButton) {
-        loginButton.addEventListener('click', () => openModal('loginModal'));
-    }
-    if (registerButton) {
-        registerButton.addEventListener('click', () => openModal('registerModal'));
-    }
-    if (logoutButton) {
-        logoutButton.addEventListener('click', logout);
-    }
-    
-    // Modal close buttons
-    const closeButtons = document.querySelectorAll('.close');
-    closeButtons.forEach(button => {
-        button.addEventListener('click', (e) => {
-            const modalId = e.target.getAttribute('data-modal');
-            if (modalId) closeModal(modalId);
-        });
-    });
-    
     // Filter controls
     const eventFilter = document.getElementById('eventFilter');
     const priorityFilter = document.getElementById('priorityFilter');
@@ -151,16 +86,6 @@ function setupEventListeners() {
         saveSettingsButton.addEventListener('click', saveNotificationSettings);
     }
     
-    // Auth forms (basic implementation)
-    const loginForm = document.getElementById('loginForm');
-    const registerForm = document.getElementById('registerForm');
-    
-    if (loginForm) {
-        loginForm.addEventListener('submit', handleLogin);
-    }
-    if (registerForm) {
-        registerForm.addEventListener('submit', handleRegister);
-    }
 }
 
 /*
@@ -337,24 +262,6 @@ function openModal(modalId) {
 function closeModal(modalId) {
     document.getElementById(modalId).style.display = 'none';
     document.getElementById('overlay').style.display = 'none';
-}
-
-/*
-=============================================================================
-AUTH HANDLERS (BASIC IMPLEMENTATION)
-=============================================================================
-*/
-
-async function handleLogin(e) {
-    e.preventDefault();
-    // Basic login implementation - in real app this would connect to your auth system
-    showToast('Login functionality requires backend integration');
-}
-
-async function handleRegister(e) {
-    e.preventDefault();
-    // Basic register implementation - in real app this would connect to your auth system
-    showToast('Registration functionality requires backend integration');
 }
 
 /*

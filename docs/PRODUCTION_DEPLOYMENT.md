@@ -28,31 +28,18 @@ Update these critical values:
 ```env
 NODE_ENV=production
 DB_PASSWORD=
-JWT_SECRET=
-SESSION_SECRET=
 COC_API_KEY=
 COC_IMAGE_WHITELIST=
 ```
 
-`DB_PASSWORD` and `JWT_SECRET` are required for Docker Compose. Generate new values
-with the commands below. Rotate any credentials previously stored in local
-environment files before using them in production.
+`DB_PASSWORD` is required for Docker Compose. Rotate any database credentials
+previously stored in local environment files before using them in production.
 
 `COC_IMAGE_WHITELIST` is optional and accepts comma-separated HTTPS origins only
 (for example, `https://images.example.com`); paths and redirects are not allowed.
 When PostgreSQL SSL is enabled, certificate verification is enforced.
 
-### 2. **Generate Strong Secrets**
-
-```bash
-# Generate JWT_SECRET
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-
-# Generate SESSION_SECRET
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-### 3. **Generate SSL Certificates**
+### 2. **Generate SSL Certificates**
 
 ```bash
 # Create ssl directory
@@ -90,14 +77,7 @@ docker-compose ps
 docker-compose logs -f app-1
 ```
 
-### 5. **Run Database Migrations**
-
-```bash
-# Connect to running container
-docker-compose exec app-1 npm run migrate
-```
-
-### 6. **Test Health Check**
+### 5. **Test Health Check**
 
 ```bash
 # Should return 200 OK
@@ -151,13 +131,7 @@ cp .env.production .env
 nano .env  # Update with your values
 ```
 
-### 5. **Run Migrations**
-
-```bash
-npm run migrate
-```
-
-### 6. **Start with PM2**
+### 5. **Start with PM2**
 
 ```bash
 # Start application
@@ -273,10 +247,9 @@ add_header Cache-Control "public, max-age=31536000";
 ## Deployment Checklist
 
 - [ ] Update all environment variables in `.env`
-- [ ] Generate strong JWT_SECRET and SESSION_SECRET
 - [ ] Set up SSL certificates
 - [ ] Create PostgreSQL database and user
-- [ ] Run database migrations: `npm run migrate`
+- [ ] Confirm Albion history tables are initialized after startup
 - [ ] Configure Nginx and test: `sudo nginx -t`
 - [ ] Set up Redis caching
 - [ ] Test health endpoint: `curl /health`

@@ -47,8 +47,6 @@ Choose ONE deployment method:
 ### Environment Variables
 - [ ] `.env.production` copied to `.env`
 - [ ] `NODE_ENV=production` set
-- [ ] `JWT_SECRET` - Strong random key (32+ chars)
-- [ ] `SESSION_SECRET` - Strong random key (32+ chars)
 - [ ] `COC_API_KEY` - Valid Clash of Clans API key
 - [ ] Database credentials secure and correct
 - [ ] Redis connection string (if using)
@@ -66,8 +64,7 @@ Choose ONE deployment method:
 - [ ] PostgreSQL running and accessible
 - [ ] Database created: `attoria_db`
 - [ ] Database user created with correct permissions
-- [ ] Migrations completed: `npm run migrate`
-- [ ] All tables created successfully
+- [ ] Albion profitability history schema initializes on startup
 - [ ] Backup script configured
 - [ ] Automatic backups scheduled (cron or systemd timer)
 
@@ -210,10 +207,7 @@ npm run docker-build
 # 2. Start services
 npm run docker-up
 
-# 3. Run migrations
-docker-compose exec app-1 npm run migrate
-
-# 4. Verify health
+# 3. Verify health
 curl http://localhost/health
 
 # 5. Monitor logs
@@ -225,14 +219,11 @@ docker-compose logs -f app-1
 # 1. Start application
 npm run pm2-start
 
-# 2. Run migrations (first time only)
-npm run migrate
-
-# 3. Configure auto-start on reboot
+# 2. Configure auto-start on reboot
 pm2 save
 pm2 startup
 
-# 4. Monitor
+# 3. Monitor
 npm run pm2-logs
 ```
 
