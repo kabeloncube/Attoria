@@ -2,8 +2,8 @@
 =============================================================================
 CLASH OF CLANS DASHBOARD - EVENTS TRACKER
 =============================================================================
-This module provides event tracking functionality for Phase 2:
-- Countdown timers for CoC events (Clan Games, Season Pass, Trader, etc.)
+This module provides event tracking functionality for official CoC API events:
+- Countdown timers for Gold Pass seasons
 - Event notifications and reminders
 - Customizable event preferences
 - Integration with dashboard display
@@ -16,9 +16,9 @@ class EventsTracker {
         this.notifications = [];
         this.preferences = this.loadPreferences();
         this.updateInterval = null;
-        
-        // Initialize with default CoC events
-        this.initializeDefaultEvents();
+        this.isLoaded = false;
+        this.isLoading = false;
+        this.loadError = null;
     }
 
     /*
@@ -27,212 +27,35 @@ class EventsTracker {
     =============================================================================
     */
 
-    /**
-     * Initialize default Clash of Clans events
-     */
-    initializeDefaultEvents() {
-        const now = new Date();
-        
-        // Calculate next occurrence for recurring events
-        const defaultEvents = [
-            {
-                id: 'clan-games',
-                name: 'Clan Games',
-                description: 'Monthly clan challenge event with rewards',
-                type: 'recurring',
-                icon: '🏆',
-                color: '#f39c12',
-                duration: 7 * 24 * 60 * 60 * 1000, // 7 days
-                interval: 'monthly', // First week of each month
-                priority: 'high',
-                nextOccurrence: this.calculateNextClanGames(now),
-                reminderTimes: [24 * 60, 60, 10] // 24h, 1h, 10min before
-            },
-            {
-                id: 'season-pass',
-                name: 'Season Pass Reset',
-                description: 'Gold Pass season ends, new challenges available',
-                type: 'recurring',
+    async loadOfficialEvents() {
+        this.loadError = null;
+        const response = await fetch(`${window.API_BASE || window.location.origin}/api/coc-events`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || data.error || 'Could not load official event dates.');
+
+        const now = Date.now();
+        const events = (Array.isArray(data.events) ? data.events : [])
+            .filter(event =>
+                Number.isFinite(Date.parse(event.start_date)) &&
+                Number.isFinite(Date.parse(event.end_date)) &&
+                Date.parse(event.end_date) > now
+            )
+            .map(event => ({
+                id: event.id,
+                name: event.title,
+                description: event.description,
+                type: 'official',
                 icon: '🎖️',
                 color: '#9b59b6',
-                duration: 0,
-                interval: 'monthly',
-                priority: 'high',
-                nextOccurrence: this.calculateNextSeasonReset(now),
-                reminderTimes: [24 * 60, 60]
-            },
-            {
-                id: 'trader',
-                name: 'Trader Refresh',
-                description: 'Daily trader offers refresh',
-                type: 'recurring',
-                icon: '🛒',
-                color: '#27ae60',
-                duration: 0,
-                interval: 'daily',
+                duration: Date.parse(event.end_date) - Date.parse(event.start_date),
                 priority: 'medium',
-                nextOccurrence: this.calculateNextTraderRefresh(now),
-                reminderTimes: [60] // 1h before
-            },
-            {
-                id: 'war-league',
-                name: 'Clan War League',
-                description: 'Monthly competitive clan war tournament',
-                type: 'recurring',
-                icon: '⚔️',
-                color: '#e74c3c',
-                duration: 8 * 24 * 60 * 60 * 1000, // 8 days
-                interval: 'monthly',
-                priority: 'high',
-                nextOccurrence: this.calculateNextCWL(now),
+                nextOccurrence: new Date(event.start_date),
                 reminderTimes: [24 * 60, 60]
-            },
-            {
-                id: 'star-bonus',
-                name: 'Star Bonus Reset',
-                description: 'Weekly star bonus rewards reset',
-                type: 'recurring',
-                icon: '⭐',
-                color: '#f1c40f',
-                duration: 0,
-                interval: 'weekly',
-                priority: 'low',
-                nextOccurrence: this.calculateNextStarBonusReset(now),
-                reminderTimes: [60]
-            },
-            {
-                id: 'league-reset',
-                name: 'League Season Reset',
-                description: 'Monthly trophy league season reset',
-                type: 'recurring',
-                icon: '🏅',
-                color: '#3498db',
-                duration: 0,
-                interval: 'monthly',
-                priority: 'medium',
-                nextOccurrence: this.calculateNextLeagueReset(now),
-                reminderTimes: [24 * 60]
-            }
-        ];
+            }));
 
-        // Add events to the tracker
-        defaultEvents.forEach(event => {
-            this.events.set(event.id, event);
-        });
-    }
-
-    /*
-    =============================================================================
-    DATE CALCULATION FUNCTIONS
-    =============================================================================
-    */
-
-    /**
-     * Calculate next Clan Games start date (first Monday of each month)
-     * @param {Date} now - Current date
-     * @returns {Date} Next Clan Games date
-     */
-    calculateNextClanGames(now) {
-        const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-        const firstMonday = new Date(nextMonth);
-        
-        // Find first Monday of the month
-        while (firstMonday.getDay() !== 1) {
-            firstMonday.setDate(firstMonday.getDate() + 1);
-        }
-        
-        // If current month's Clan Games haven't started yet
-        const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-        const thisMonthFirstMonday = new Date(thisMonth);
-        while (thisMonthFirstMonday.getDay() !== 1) {
-            thisMonthFirstMonday.setDate(thisMonthFirstMonday.getDate() + 1);
-        }
-        
-        if (now < thisMonthFirstMonday) {
-            return thisMonthFirstMonday;
-        }
-        
-        return firstMonday;
-    }
-
-    /**
-     * Calculate next Season Pass reset (last Monday of each month)
-     * @param {Date} now - Current date
-     * @returns {Date} Next season reset date
-     */
-    calculateNextSeasonReset(now) {
-        const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-        const lastDay = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0);
-        const lastMonday = new Date(lastDay);
-        
-        // Find last Monday of the month
-        while (lastMonday.getDay() !== 1) {
-            lastMonday.setDate(lastMonday.getDate() - 1);
-        }
-        
-        return lastMonday;
-    }
-
-    /**
-     * Calculate next trader refresh (daily at 6 AM UTC)
-     * @param {Date} now - Current date
-     * @returns {Date} Next trader refresh
-     */
-    calculateNextTraderRefresh(now) {
-        const nextRefresh = new Date(now);
-        nextRefresh.setUTCHours(6, 0, 0, 0);
-        
-        if (now.getTime() >= nextRefresh.getTime()) {
-            nextRefresh.setDate(nextRefresh.getDate() + 1);
-        }
-        
-        return nextRefresh;
-    }
-
-    /**
-     * Calculate next Clan War League (first Friday of each month)
-     * @param {Date} now - Current date
-     * @returns {Date} Next CWL date
-     */
-    calculateNextCWL(now) {
-        const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-        const firstFriday = new Date(nextMonth);
-        
-        while (firstFriday.getDay() !== 5) {
-            firstFriday.setDate(firstFriday.getDate() + 1);
-        }
-        
-        return firstFriday;
-    }
-
-    /**
-     * Calculate next star bonus reset (weekly on Monday 5 AM UTC)
-     * @param {Date} now - Current date
-     * @returns {Date} Next star bonus reset
-     */
-    calculateNextStarBonusReset(now) {
-        const nextReset = new Date(now);
-        const dayOfWeek = now.getDay();
-        const daysUntilMonday = (8 - dayOfWeek) % 7;
-        
-        nextReset.setDate(now.getDate() + daysUntilMonday);
-        nextReset.setUTCHours(5, 0, 0, 0);
-        
-        if (daysUntilMonday === 0 && now.getUTCHours() >= 5) {
-            nextReset.setDate(nextReset.getDate() + 7);
-        }
-        
-        return nextReset;
-    }
-
-    /**
-     * Calculate next league season reset (last Monday of each month)
-     * @param {Date} now - Current date
-     * @returns {Date} Next league reset
-     */
-    calculateNextLeagueReset(now) {
-        // Same as season pass reset
-        return this.calculateNextSeasonReset(now);
+        this.events.clear();
+        events.forEach(event => this.events.set(event.id, event));
+        this.preferences = this.loadPreferences();
     }
 
     /*
@@ -272,8 +95,8 @@ class EventsTracker {
             return `
                 <div class="events-empty">
                     <div class="empty-icon">📅</div>
-                    <div class="empty-message">No upcoming events</div>
-                    <div class="empty-description">All events are up to date!</div>
+                    <div class="empty-message">No official season dates available</div>
+                    <div class="empty-description">The Clash of Clans API has not provided any current or upcoming Gold Pass dates.</div>
                 </div>
             `;
         }
@@ -376,7 +199,7 @@ class EventsTracker {
                     <div class="section-title">⏰ Coming Up</div>
                     ${upcomingEvents.length > 0 ? 
                         upcomingEvents.map(event => this.generateCompactEventCard(event, false)).join('') :
-                        '<div class="no-events">All caught up! 🎉</div>'
+                        '<div class="no-events">No official season dates are available.</div>'
                     }
                 </div>
             </div>
@@ -796,7 +619,17 @@ Reminders: ${this.preferences.reminders[eventId] ? 'Enabled' : 'Disabled'}
      */
     async initialize() {
         console.log('Initializing Events Tracker...');
-        
+        this.isLoading = true;
+        try {
+            await this.loadOfficialEvents();
+        } catch (error) {
+            this.loadError = error;
+            console.error('Could not load official Clash of Clans events:', error);
+        } finally {
+            this.isLoading = false;
+            this.isLoaded = true;
+        }
+
         // Request notification permission
         await this.requestNotificationPermission();
         

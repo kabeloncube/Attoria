@@ -834,7 +834,7 @@ async function loadEvents() {
         const data = await response.json();
         
         if (!response.ok) {
-            throw new Error(data.error || 'Failed to load events');
+            throw new Error(data.message || data.error || 'Failed to load events');
         }
         
         if (data.events && data.events.length > 0) {
@@ -863,11 +863,10 @@ async function loadEvents() {
         
     } catch (error) {
         console.error('Failed to load events:', error);
-        eventSlider.innerHTML = `
-            <div style="text-align: center; padding: 2rem;">
-                <div class="error">Failed to load events: ${error.message}</div>
-            </div>
-        `;
+        const errorMessage = document.createElement('div');
+        errorMessage.className = 'error';
+        errorMessage.textContent = `Failed to load events: ${error.message}`;
+        eventSlider.replaceChildren(errorMessage);
     }
 }
 

@@ -90,6 +90,7 @@ app.use('/api', generalLimiter);
 
 // CoC API configuration
 const COC_PROXY_BASE_URL = 'https://cocproxy.royaleapi.dev/v1';
+const COC_OFFICIAL_API_BASE_URL = 'https://api.clashofclans.com/v1';
 const COC_API_KEY = process.env.COC_API_KEY;
 
 // Redis client for caching CoC responses (optional). Uses REDIS_URL env var when present.
@@ -133,14 +134,16 @@ async function redisSet(key, value, ttlSeconds = COC_CACHE_TTL) {
 
 
 // Helper function to make CoC API requests with our API key
-async function fetchCoCAPI(endpoint) {
-    const key = `coc:${endpoint}`;
+async function fetchCoCAPI(endpoint, baseUrl = COC_PROXY_BASE_URL) {
+    const key = baseUrl === COC_PROXY_BASE_URL
+        ? `coc:${endpoint}`
+        : `coc:${baseUrl}${endpoint}`;
     try {
         // try Redis cache first
         const cached = await redisGet(key);
         if (cached != null) return cached;
 
-        const response = await fetch(`${COC_PROXY_BASE_URL}${endpoint}`, {
+        const response = await fetch(`${baseUrl}${endpoint}`, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${COC_API_KEY}`,
@@ -149,7 +152,11 @@ async function fetchCoCAPI(endpoint) {
         });
 
         if (!response.ok) {
-            throw new Error(`CoC API error: ${response.status} ${response.statusText}`);
+            const errorBody = await response.json().catch(() => null);
+            const detail = errorBody?.message || errorBody?.reason;
+            throw new Error(
+                `CoC API error: ${response.status} ${response.statusText}${detail ? ` - ${detail}` : ''}`
+            );
         }
 
         const data = await response.json();
@@ -335,178 +342,39 @@ app.get('/api/locations', async (req, res) => {
     }
 });
 
-// Generate realistic CoC event schedule
-function generateRealisticEvents() {
-    const now = new Date();
-    const events = [];
-    
-    // CWL - First week of every month
-    const nextCWL = new Date(now.getFullYear(), now.getMonth(), 1);
-    if (nextCWL < now) {
-        nextCWL.setMonth(nextCWL.getMonth() + 1);
+async function getOfficialCocEvents() {
+    const season = await fetchCoCAPI('/goldpass/seasons/current', COC_OFFICIAL_API_BASE_URL);
+    const now = Date.now();
+    const startTime = Date.parse(season.startTime);
+    const endTime = Date.parse(season.endTime);
+
+    if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) {
+        throw new Error('Clash API returned invalid Gold Pass season dates.');
     }
-    const cwlEnd = new Date(nextCWL);
-    cwlEnd.setDate(cwlEnd.getDate() + 8); // 8 days duration
-    
-    events.push({
-        title: 'Clan War Leagues',
-        emoji: '',
-        description: 'Compete with clans worldwide in the ultimate league competition. Earn league medals and exclusive rewards! 8 days of intense clan warfare.',
-        start_date: nextCWL.toISOString(),
-        end_date: cwlEnd.toISOString(),
-        event_type: 'cwl',
-        source: 'generated',
-        priority: 1,
-        external_id: `cwl_${nextCWL.getFullYear()}_${nextCWL.getMonth() + 1}`
-    });
-    
-    // Clan Games - Usually mid-month
-    const nextClanGames = new Date(now.getFullYear(), now.getMonth(), 22);
-    if (nextClanGames < now) {
-        nextClanGames.setMonth(nextClanGames.getMonth() + 1);
-    }
-    const clanGamesEnd = new Date(nextClanGames);
-    clanGamesEnd.setDate(clanGamesEnd.getDate() + 6); // 6 days duration
-    
-    events.push({
-        title: 'Clan Games',
-        emoji: '',
-        description: 'Complete clan-based challenges together. Unlock tier rewards and strengthen your clan bonds! Work together to reach the final tier.',
-        start_date: nextClanGames.toISOString(),
-        end_date: clanGamesEnd.toISOString(),
-        event_type: 'clan_games',
-        source: 'generated',
-        priority: 2,
-        external_id: `clan_games_${nextClanGames.getFullYear()}_${nextClanGames.getMonth() + 1}`
-    });
-    
-    // Gold Pass Season - Monthly
-    const nextSeason = new Date(now.getFullYear(), now.getMonth(), 1);
-    if (nextSeason < now) {
-        nextSeason.setMonth(nextSeason.getMonth() + 1);
-    }
-    const seasonEnd = new Date(nextSeason);
-    seasonEnd.setMonth(seasonEnd.getMonth() + 1);
-    seasonEnd.setDate(0); // Last day of the month
-    
-    events.push({
-        title: 'Gold Pass Season',
-        emoji: '',
-        description: 'Premium rewards and boosts available throughout the season. Complete challenges to unlock exclusive content and significant bonuses!',
-        start_date: nextSeason.toISOString(),
-        end_date: seasonEnd.toISOString(),
-        event_type: 'gold_pass',
-        source: 'generated',
-        priority: 3,
-        external_id: `gold_pass_${nextSeason.getFullYear()}_${nextSeason.getMonth() + 1}`
-    });
-    
-    // Clan Capital Weekend - Every weekend
-    const nextWeekend = new Date(now);
-    const daysUntilFriday = (5 - now.getDay() + 7) % 7 || 7;
-    nextWeekend.setDate(now.getDate() + daysUntilFriday);
-    nextWeekend.setHours(8, 0, 0, 0); // Friday 8 AM
-    
-    const weekendEnd = new Date(nextWeekend);
-    weekendEnd.setDate(weekendEnd.getDate() + 3); // Monday 8 AM
-    weekendEnd.setHours(8, 0, 0, 0);
-    
-    events.push({
-        title: 'Clan Capital Weekend',
-        emoji: '',
-        description: 'Raid Weekend is here! Attack other Clan Capitals and defend your own. Earn Capital Gold and glory for your clan!',
-        start_date: nextWeekend.toISOString(),
-        end_date: weekendEnd.toISOString(),
-        event_type: 'clan_capital',
-        source: 'generated',
-        priority: 4,
-        external_id: `capital_weekend_${Math.floor(nextWeekend.getTime() / 1000)}`
-    });
-    
-    // Builder Base Event - Bi-weekly
-    const nextBuilder = new Date(now);
-    nextBuilder.setDate(now.getDate() + 3); // 3 days from now
-    const builderEnd = new Date(nextBuilder);
-    builderEnd.setDate(builderEnd.getDate() + 5); // 5 days duration
-    
-    events.push({
-        title: 'Master Builder Event',
-        emoji: '',
-        description: 'Special challenges and bonuses for Builder Base! Complete objectives to earn exclusive Builder Base rewards and decorations.',
-        start_date: nextBuilder.toISOString(),
-        end_date: builderEnd.toISOString(),
-        event_type: 'builder_base',
-        source: 'generated',
-        priority: 5,
-        external_id: `builder_event_${Math.floor(nextBuilder.getTime() / 1000)}`
-    });
-    
-    return events;
+    if (endTime <= now) return [];
+
+    return [{
+            id: `gold-pass-${startTime}`,
+            title: 'Gold Pass Season',
+            emoji: '',
+            description: 'Season dates provided by the Clash of Clans API.',
+            start_date: season.startTime,
+            end_date: season.endTime,
+            event_type: 'gold_pass',
+            source: 'coc_api',
+            priority: 3
+        }];
 }
 
-// Get real CoC events from official API
+// The Clash API provides Gold Pass season dates, but not a general events list.
 app.get('/api/coc-events', async (req, res) => {
     try {
-        // Generate realistic events as primary source
-        const generatedEvents = generateRealisticEvents();
-        
-        // Try to fetch events from CoC API as supplementary
-        let cocEvents = [];
-        try {
-            const eventsData = await fetchCoCAPI('/events');
-            if (eventsData && eventsData.items) {
-                cocEvents = eventsData.items;
-            }
-        } catch (apiError) {
-            logger.info('CoC Events API not available, using generated events: %s', apiError.message);
-        }
-        
-        // Transform CoC API events to our format (if any)
-        const transformedEvents = cocEvents.map(event => {
-            const eventTypes = {
-                'warBonus': { emoji: '', title: 'War Bonus Event', type: 'war' },
-                'clanGames': { emoji: '', title: 'Clan Games', type: 'clan_games' },
-                'seasonalChallenge': { emoji: '', title: 'Seasonal Challenge', type: 'seasonal' },
-                'builderBase': { emoji: '', title: 'Builder Base Event', type: 'builder_base' },
-                'goldRush': { emoji: '', title: 'Resource Event', type: 'general' }
-            };
-            
-            const eventInfo = eventTypes[event.type] || { 
-                emoji: '', 
-                title: event.type.charAt(0).toUpperCase() + event.type.slice(1), 
-                type: 'general' 
-            };
-            
-            return {
-                title: eventInfo.title,
-                emoji: eventInfo.emoji,
-                description: `${eventInfo.title} is currently active! ${event.description || 'Check in-game for details.'}`,
-                start_date: event.startTime,
-                end_date: event.endTime,
-                event_type: eventInfo.type,
-                source: 'coc_api',
-                priority: 10,
-                is_active: new Date() >= new Date(event.startTime) && new Date() <= new Date(event.endTime)
-            };
-        });
-        
-        // Merge generated events with events from the API
-        const allEvents = [...generatedEvents, ...transformedEvents];
-        
-        // Sort by priority and start date
-        allEvents.sort((a, b) => {
-            if (a.priority !== b.priority) {
-                return (a.priority || 999) - (b.priority || 999);
-            }
-            return new Date(a.start_date) - new Date(b.start_date);
-        });
-        
+        const events = await getOfficialCocEvents();
         res.json({ 
-            events: allEvents,
+            events,
             sources: {
-                generated_events: generatedEvents.length,
-                api_events: transformedEvents.length,
-                total: allEvents.length
+                api_events: events.length,
+                total: events.length
             }
         });
         
@@ -525,55 +393,10 @@ EVENTS API ENDPOINTS - For news and events management
 =============================================================================
 */
 
-// GET ALL ACTIVE EVENTS (use generated events as primary source)
+// GET current and upcoming Gold Pass seasons from the Clash API.
 app.get('/api/events', async (req, res) => {
     try {
-        // Generate realistic events as primary source
-        const generatedEvents = generateRealisticEvents();
-        logger.debug('Generated events count: %d', generatedEvents.length);
-        if (generatedEvents.length > 0) {
-            logger.debug('First generated event: %s %s', generatedEvents[0].title, generatedEvents[0].emoji);
-        }
-        
-        // Try to get additional events from CoC API
-        let cocEvents = [];
-        try {
-            const eventsData = await fetchCoCAPI('/events');
-            if (eventsData && eventsData.items) {
-                cocEvents = eventsData.items.map(event => {
-                    const eventTypes = {
-                        'warBonus': { emoji: '', title: 'War Bonus Event', type: 'war' },
-                        'clanGames': { emoji: '', title: 'Clan Games', type: 'clan_games' },
-                        'seasonalChallenge': { emoji: '', title: 'Seasonal Challenge', type: 'seasonal' },
-                        'builderBase': { emoji: '', title: 'Builder Base Event', type: 'builder_base' },
-                        'goldRush': { emoji: '', title: 'Resource Event', type: 'general' }
-                    };
-                    
-                    const eventInfo = eventTypes[event.type] || { 
-                        emoji: '', 
-                        title: event.type.charAt(0).toUpperCase() + event.type.slice(1), 
-                        type: 'general' 
-                    };
-                    
-                    return {
-                        title: eventInfo.title,
-                        emoji: eventInfo.emoji,
-                        description: `${eventInfo.title} is currently active! ${event.description || 'Check in-game for details.'}`,
-                        start_date: event.startTime,
-                        end_date: event.endTime,
-                        event_type: eventInfo.type,
-                        source: 'coc_api',
-                        priority: 10,
-                        is_active: new Date() >= new Date(event.startTime) && new Date() <= new Date(event.endTime)
-                    };
-                });
-            }
-        } catch (apiError) {
-            logger.info('CoC Events API not available, using generated events only');
-        }
-        
-        // Combine generated events with API events
-        const allEvents = [...generatedEvents, ...cocEvents];
+        const allEvents = await getOfficialCocEvents();
         
         // Add real-time status and countdown for events with dates
         const eventsWithStatus = allEvents.map(event => {
@@ -638,7 +461,10 @@ app.get('/api/events', async (req, res) => {
         
     } catch (error) {
         logger.error('Error in events API: %O', error);
-        res.status(500).json({ error: 'Server error' });
+        res.status(502).json({
+            error: 'Could not load official Clash of Clans event dates',
+            message: error.message
+        });
     }
 });
 

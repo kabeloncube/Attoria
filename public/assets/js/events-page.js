@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function initializeEventsPage() {
     // Wait for events tracker to be ready
     const checkEventsTracker = () => {
-        if (typeof eventsTracker !== 'undefined' && eventsTracker.events.size > 0) {
+        if (typeof eventsTracker !== 'undefined' && eventsTracker.isLoaded) {
             displayEvents();
             console.log('📅 Events page initialized successfully');
         } else {
@@ -101,6 +101,13 @@ function displayEvents() {
     const container = document.getElementById('eventsContainer');
     if (!container || typeof eventsTracker === 'undefined') return;
     
+    if (eventsTracker.loadError) {
+        const message = document.createElement('p');
+        message.textContent = `Could not load official Clash of Clans dates: ${eventsTracker.loadError.message}`;
+        container.replaceChildren(message);
+        return;
+    }
+
     const options = {
         showOnlyActive: currentFilters.event === 'active',
         showPriority: currentFilters.priority,
@@ -120,49 +127,26 @@ function displayEvents() {
 /**
  * Refresh events and recalculate next occurrences
  */
-function refreshEvents() {
+async function refreshEvents() {
     const button = document.getElementById('refreshEventsButton');
     if (!button) return;
     
     const originalText = button.textContent;
     button.textContent = '🔄 Refreshing...';
     button.disabled = true;
-    
-    // Simulate refresh delay
-    setTimeout(() => {
-        // Recalculate next occurrences for all events
-        if (typeof eventsTracker !== 'undefined') {
-            eventsTracker.events.forEach(event => {
-                const now = new Date();
-                switch(event.id) {
-                    case 'clan-games':
-                        event.nextOccurrence = eventsTracker.calculateNextClanGames(now);
-                        break;
-                    case 'season-pass':
-                        event.nextOccurrence = eventsTracker.calculateNextSeasonReset(now);
-                        break;
-                    case 'trader':
-                        event.nextOccurrence = eventsTracker.calculateNextTraderRefresh(now);
-                        break;
-                    case 'war-league':
-                        event.nextOccurrence = eventsTracker.calculateNextCWL(now);
-                        break;
-                    case 'star-bonus':
-                        event.nextOccurrence = eventsTracker.calculateNextStarBonusReset(now);
-                        break;
-                    case 'league-reset':
-                        event.nextOccurrence = eventsTracker.calculateNextLeagueReset(now);
-                        break;
-                }
-            });
-        }
-        
+
+    try {
+        await eventsTracker.loadOfficialEvents();
         displayEvents();
+        showToast(eventsTracker.events.size ? 'Official event dates refreshed.' : 'No official season dates are available.', 'info');
+    } catch (error) {
+        eventsTracker.loadError = error;
+        displayEvents();
+        console.error('Could not refresh official Clash of Clans dates:', error);
+    } finally {
         button.textContent = originalText;
         button.disabled = false;
-        
-        showToast('Events refreshed successfully!');
-    }, 1000);
+    }
 }
 
 /*
