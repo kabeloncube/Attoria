@@ -438,7 +438,7 @@ function createWarLogList(wars) {
                         <span class="war-result-text">${result.toUpperCase()}</span>
                     </div>
                     <div class="war-date">
-                        ${war.endTime ? new Date(war.endTime).toLocaleDateString() : 'In Progress'}
+                        ${war.endTime ? new Date(war.endTime).toLocaleDateString('en-GB') : 'In Progress'}
                     </div>
                 </div>
                 
@@ -938,8 +938,8 @@ function createEventsHTML(events) {
         // Format regular dates as fallback
         let dateDisplay = '';
         if (!countdownDisplay && event.start_date && event.end_date) {
-            const startDate = new Date(event.start_date).toLocaleDateString();
-            const endDate = new Date(event.end_date).toLocaleDateString();
+            const startDate = new Date(event.start_date).toLocaleDateString('en-GB');
+            const endDate = new Date(event.end_date).toLocaleDateString('en-GB');
             dateDisplay = `<div class="event-date">${startDate} - ${endDate}</div>`;
         } else if (!countdownDisplay) {
             if (event.event_type === 'seasonal') {

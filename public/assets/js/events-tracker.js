@@ -146,7 +146,7 @@ class EventsTracker {
                     </div>
                 </div>
                 ${event.startDate && event.endDate ? `
-                    <div class="event-date">${event.startDate.toLocaleDateString()} - ${event.endDate.toLocaleDateString()}</div>
+                    <div class="event-date">${event.startDate.toLocaleDateString('en-GB')} - ${event.endDate.toLocaleDateString('en-GB')}</div>
                 ` : ''}
                 
                 ${progress !== null ? `
@@ -475,8 +475,8 @@ Event: ${event.name}
 ${event.description}
 
 Status: ${isEnded ? 'Ended' : isActive ? 'Active' : 'Upcoming'}
-${isEnded ? 'Ended: ' : isActive ? 'Time Remaining: ' : 'Starts In: '}${isEnded ? event.endDate.toLocaleString() : timeInfo.display}
-Dates: ${event.startDate.toLocaleDateString()} - ${event.endDate.toLocaleDateString()}
+${isEnded ? 'Ended: ' : isActive ? 'Time Remaining: ' : 'Starts In: '}${isEnded ? event.endDate.toLocaleString('en-GB') : timeInfo.display}
+Dates: ${event.startDate.toLocaleDateString('en-GB')} - ${event.endDate.toLocaleDateString('en-GB')}
 Priority: ${event.priority.toUpperCase()}
 Reminders: ${this.preferences.reminders[eventId] ? 'Enabled' : 'Disabled'}
         `;
