@@ -8749,6 +8749,8 @@ PRINT STYLES
 .coc-wordmark { display: inline-flex; align-items: center; gap: 10px; color: var(--chief-pink) !important; font-family: "Kaushan Script", cursive; font-size: 26px; line-height: 1; text-decoration: none; text-shadow: 0 0 16px rgba(255,92,168,.45); }
 .coc-wordmark img { width: 38px; height: 38px; object-fit: cover; border-radius: 50%; }
 .coc-wordmark small { display: block; margin-top: 5px; color: var(--chief-muted); font: 600 10px/1.2 Barlow, sans-serif; letter-spacing: .11em; text-transform: uppercase; text-shadow: none; }
+.coc-hub-link { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; padding: 8px 11px; border: 1px solid rgba(0,240,255,.35); border-radius: 9px; color: var(--chief-cyan) !important; font: 600 13px Barlow, sans-serif; text-decoration: none; white-space: nowrap; transition: background .18s ease, border-color .18s ease; }
+.coc-hub-link:hover { border-color: var(--chief-cyan); background: rgba(0,240,255,.08); }
 .coc-nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0; padding: 0; list-style: none; }
 .coc-nav-links a { color: var(--chief-muted); font-weight: 600; text-decoration: none; transition: color .18s ease; }
 .coc-nav-links a:hover { color: var(--chief-cyan); }
@@ -8933,7 +8935,7 @@ PRINT STYLES
 @keyframes coc-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 850px) {
-  .coc-nav { min-height: 72px; }
+  .coc-nav { min-height: 72px; gap: 10px; }
   .coc-nav-toggle { display: inline-flex; align-items: center; justify-content: center; padding: 8px 13px; border: 1px solid rgba(0,240,255,.35); border-radius: 9px; background: rgba(7,10,30,.7); color: var(--chief-cyan); font: 600 14px Barlow, sans-serif; }
   .coc-nav-links { position: absolute; top: calc(100% + 1px); right: 0; left: 0; display: none; max-height: min(78vh, 560px); overflow-y: auto; align-items: stretch; gap: 0; padding: 8px 14px; border: 1px solid var(--chief-line); border-radius: 0 0 12px 12px; background: var(--chief-deep); }
   .coc-nav-links.is-open { display: flex; flex-direction: column; }
@@ -8949,6 +8951,9 @@ PRINT STYLES
 }
 @media (max-width: 620px) {
   .coc-shell { width: min(100% - 28px, 1120px); }
+  .coc-home .coc-wordmark { font-size: 24px; }
+  .coc-wordmark img { width: 32px; height: 32px; }
+  .coc-hub-link { padding: 7px 8px; font-size: 12px; }
   .coc-hero { min-height: 470px; padding-bottom: 92px; }
   .coc-hero-content { padding-top: 54px; }
   .coc-hero-copy { font-size: 17px; }
@@ -8987,7 +8992,7 @@ PRINT STYLES
 .coc-home .coc-hero::before { display: none; }
 .coc-home .coc-nav { min-height: 66px; border: 0; }
 .coc-home .coc-wordmark { font-size: 28px; text-shadow: 0 0 12px rgba(255,92,168,.7); }
-.coc-home .coc-wordmark img, .coc-home .coc-wordmark small { display: none; }
+.coc-home .coc-wordmark small { display: none; }
 .coc-home .coc-nav-links { gap: 8px 22px; }
 .coc-home .coc-hero-content { max-width: 760px; padding-top: 20px; }
 .coc-home .coc-hero h1 { margin: 36px 0 10px; font-size: clamp(46px, 9vw, 92px); line-height: 1.05; transform: rotate(-3deg); transform-origin: left; }
