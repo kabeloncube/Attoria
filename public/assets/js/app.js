@@ -907,6 +907,8 @@ function createEventsHTML(events) {
             statusBadge = '<span class="status-badge upcoming">Upcoming</span>';
         } else if (event.status === 'active') {
             statusBadge = '<span class="status-badge active">Live</span>';
+        } else if (event.status === 'ended') {
+            statusBadge = '<span class="status-badge ended">Ended</span>';
         }
         
         // Create countdown timer

@@ -4264,6 +4264,12 @@ ENHANCED EVENT CARDS WITH COUNTDOWNS
     animation: pulse 2s infinite;
 }
 
+.status-badge.ended {
+    background: rgba(149, 165, 166, 0.15);
+    color: var(--text-secondary);
+    border: 1px solid rgba(149, 165, 166, 0.3);
+}
+
 .source-badge {
     padding: 0.1rem 0.35rem;
     border-radius: 8px;

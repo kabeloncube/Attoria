@@ -38,14 +38,17 @@ class EventsTracker {
             .filter(event =>
                 Number.isFinite(Date.parse(event.start_date)) &&
                 Number.isFinite(Date.parse(event.end_date)) &&
-                Date.parse(event.end_date) > now
+                (Date.parse(event.end_date) > now || event.raid_status === 'ended')
             )
             .map(event => ({
                 id: event.id,
                 name: event.title,
                 description: event.description,
+                raidStatus: event.raid_status,
+                startDate: new Date(event.start_date),
+                endDate: new Date(event.end_date),
                 type: 'official',
-                icon: '🎖️',
+                icon: event.event_type === 'clan_capital' ? '🏰' : '🎖️',
                 color: '#9b59b6',
                 duration: Date.parse(event.end_date) - Date.parse(event.start_date),
                 priority: 'medium',
@@ -118,10 +121,11 @@ class EventsTracker {
     generateEventCard(event) {
         const timeUntil = this.getTimeUntilEvent(event);
         const isActive = this.isEventActive(event);
+        const isEnded = event.raidStatus === 'ended';
         const progress = this.getEventProgress(event);
         
         return `
-            <div class="event-card ${isActive ? 'active' : 'upcoming'}" data-event-id="${event.id}" style="border-left-color: ${event.color}">
+            <div class="event-card ${isActive ? 'active' : isEnded ? 'ended' : 'upcoming'}" data-event-id="${event.id}" style="border-left-color: ${event.color}">
                 <div class="event-header">
                     <div class="event-icon">${event.icon}</div>
                     <div class="event-info">
@@ -135,12 +139,15 @@ class EventsTracker {
                 
                 <div class="event-countdown">
                     <div class="countdown-display" data-target="${event.nextOccurrence}">
-                        ${timeUntil.display}
+                        ${isEnded ? 'Ended' : timeUntil.display}
                     </div>
                     <div class="countdown-label">
-                        ${isActive ? 'Time Remaining' : 'Starts In'}
+                        ${isEnded ? 'Latest completed Raid Weekend' : isActive ? 'Time Remaining' : 'Starts In'}
                     </div>
                 </div>
+                ${event.startDate && event.endDate ? `
+                    <div class="event-date">${event.startDate.toLocaleDateString()} - ${event.endDate.toLocaleDateString()}</div>
+                ` : ''}
                 
                 ${progress !== null ? `
                     <div class="event-progress">
@@ -172,7 +179,7 @@ class EventsTracker {
      */
     generateEventsWidget() {
         const upcomingEvents = Array.from(this.events.values())
-            .filter(event => !this.isEventActive(event))
+            .filter(event => !this.isEventActive(event) && event.raidStatus !== 'ended')
             .sort((a, b) => new Date(a.nextOccurrence) - new Date(b.nextOccurrence))
             .slice(0, 3);
             
@@ -381,7 +388,7 @@ class EventsTracker {
             if (!eventId) return;
             
             const event = this.events.get(eventId);
-            if (!event) return;
+            if (!event || event.raidStatus === 'ended') return;
             
             const timeInfo = this.getTimeUntilEvent(event);
             element.textContent = timeInfo.display;
@@ -461,14 +468,15 @@ class EventsTracker {
         
         const timeInfo = this.getTimeUntilEvent(event);
         const isActive = this.isEventActive(event);
+        const isEnded = event.raidStatus === 'ended';
         
         const details = `
 Event: ${event.name}
 ${event.description}
 
-Status: ${isActive ? 'Active' : 'Upcoming'}
-${isActive ? 'Time Remaining: ' : 'Starts In: '}${timeInfo.display}
-Next Occurrence: ${new Date(event.nextOccurrence).toLocaleString()}
+Status: ${isEnded ? 'Ended' : isActive ? 'Active' : 'Upcoming'}
+${isEnded ? 'Ended: ' : isActive ? 'Time Remaining: ' : 'Starts In: '}${isEnded ? event.endDate.toLocaleString() : timeInfo.display}
+Dates: ${event.startDate.toLocaleDateString()} - ${event.endDate.toLocaleDateString()}
 Priority: ${event.priority.toUpperCase()}
 Reminders: ${this.preferences.reminders[eventId] ? 'Enabled' : 'Disabled'}
         `;

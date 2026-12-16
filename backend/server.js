@@ -92,6 +92,10 @@ app.use('/api', generalLimiter);
 const COC_PROXY_BASE_URL = 'https://cocproxy.royaleapi.dev/v1';
 const COC_OFFICIAL_API_BASE_URL = 'https://api.clashofclans.com/v1';
 const COC_API_KEY = process.env.COC_API_KEY;
+const COC_RAID_CLAN_TAG = process.env.COC_RAID_CLAN_TAG?.trim() || null;
+if (!COC_RAID_CLAN_TAG) {
+    logger.warn('COC_RAID_CLAN_TAG is not configured; clan Raid Weekend data will not appear in events.');
+}
 
 // Redis client for caching CoC responses (optional). Uses REDIS_URL env var when present.
 let redisClient = null;
@@ -354,6 +358,52 @@ function parseCocAPIDate(value) {
     );
 }
 
+async function getLatestClanCapitalRaidEvent() {
+    if (!COC_RAID_CLAN_TAG) return null;
+
+    const clanTag = COC_RAID_CLAN_TAG.replace(/^#/, '').toUpperCase();
+    if (!/^[A-Z0-9-]{1,60}$/.test(clanTag)) {
+        throw new Error('COC_RAID_CLAN_TAG must be a valid clan tag.');
+    }
+
+    const encodedTag = encodeURIComponent(`#${clanTag}`);
+    const data = await fetchCoCAPI(
+        `/clans/${encodedTag}/capitalraidseasons?limit=1`,
+        COC_OFFICIAL_API_BASE_URL
+    );
+    const season = Array.isArray(data.items) ? data.items[0] : null;
+    if (!season) return null;
+
+    const startTime = parseCocAPIDate(season.startTime);
+    const endTime = parseCocAPIDate(season.endTime);
+    if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) {
+        throw new Error('Clash API returned invalid Clan Capital Raid dates.');
+    }
+    if (season.state !== 'ongoing' && season.state !== 'ended') {
+        throw new Error('Clash API returned an invalid Clan Capital Raid status.');
+    }
+    if (![season.capitalTotalLoot, season.raidsCompleted, season.totalAttacks].every(Number.isFinite)) {
+        throw new Error('Clash API returned invalid Clan Capital Raid results.');
+    }
+
+    const stateLabel = season.state === 'ongoing' ? 'is in progress' : 'has ended';
+    return {
+        id: `clan-capital-raid-${startTime}`,
+        title: 'Clan Capital Raid Weekend',
+        emoji: '',
+        description: `The latest Raid Weekend ${stateLabel}: ${season.raidsCompleted} raids, ${season.totalAttacks} attacks, and ${season.capitalTotalLoot.toLocaleString()} Capital Gold.`,
+        start_date: new Date(startTime).toISOString(),
+        end_date: new Date(endTime).toISOString(),
+        event_type: 'clan_capital',
+        source: 'coc_api',
+        priority: 2,
+        raid_status: season.state,
+        capital_total_loot: season.capitalTotalLoot,
+        raids_completed: season.raidsCompleted,
+        total_attacks: season.totalAttacks
+    };
+}
+
 async function getOfficialCocEvents() {
     const season = await fetchCoCAPI('/goldpass/seasons/current', COC_OFFICIAL_API_BASE_URL);
     const now = Date.now();
@@ -363,9 +413,10 @@ async function getOfficialCocEvents() {
     if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) {
         throw new Error('Clash API returned invalid Gold Pass season dates.');
     }
-    if (endTime <= now) return [];
 
-    return [{
+    const events = [];
+    if (endTime > now) {
+        events.push({
             id: `gold-pass-${startTime}`,
             title: 'Gold Pass Season',
             emoji: '',
@@ -375,10 +426,15 @@ async function getOfficialCocEvents() {
             event_type: 'gold_pass',
             source: 'coc_api',
             priority: 3
-        }];
+        });
+    }
+
+    const raidEvent = await getLatestClanCapitalRaidEvent();
+    if (raidEvent) events.push(raidEvent);
+    return events;
 }
 
-// The Clash API provides Gold Pass season dates, but not a general events list.
+// Gold Pass dates are global; Raid Weekend dates are for the configured clan.
 app.get('/api/coc-events', async (req, res) => {
     try {
         const events = await getOfficialCocEvents();
@@ -416,10 +472,10 @@ app.get('/api/events', async (req, res) => {
             const startDate = event.start_date ? new Date(event.start_date) : null;
             const endDate = event.end_date ? new Date(event.end_date) : null;
             
-            let status = 'active';
+            let status = event.raid_status === 'ended' ? 'ended' : 'active';
             let timeRemaining = null;
             
-            if (startDate && endDate) {
+            if (event.raid_status !== 'ended' && startDate && endDate) {
                 if (now < startDate) {
                     status = 'upcoming';
                     const diff = startDate - now;

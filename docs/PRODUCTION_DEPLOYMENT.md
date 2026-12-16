@@ -29,8 +29,13 @@ Update these critical values:
 NODE_ENV=production
 DB_PASSWORD=
 COC_API_KEY=
+COC_RAID_CLAN_TAG=
 COC_IMAGE_WHITELIST=
 ```
+
+`COC_RAID_CLAN_TAG` is optional and enables the latest Raid Weekend for that clan.
+In `.env`, quote clan tags that start with `#`, for example `COC_RAID_CLAN_TAG="#TAG"`.
+Set the same variable in Render's environment settings to show it on the hosted site.
 
 `DB_PASSWORD` is required for Docker Compose. Rotate any database credentials
 previously stored in local environment files before using them in production.
