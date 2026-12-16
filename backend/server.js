@@ -342,11 +342,23 @@ app.get('/api/locations', async (req, res) => {
     }
 });
 
+function parseCocAPIDate(value) {
+    if (typeof value !== 'string') return NaN;
+
+    const compactTimestamp = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(?:\.(\d{1,3}))?Z$/.exec(value);
+    if (!compactTimestamp) return Date.parse(value);
+
+    const [, year, month, day, hour, minute, second, milliseconds = '000'] = compactTimestamp;
+    return Date.parse(
+        `${year}-${month}-${day}T${hour}:${minute}:${second}.${milliseconds.padEnd(3, '0')}Z`
+    );
+}
+
 async function getOfficialCocEvents() {
     const season = await fetchCoCAPI('/goldpass/seasons/current', COC_OFFICIAL_API_BASE_URL);
     const now = Date.now();
-    const startTime = Date.parse(season.startTime);
-    const endTime = Date.parse(season.endTime);
+    const startTime = parseCocAPIDate(season.startTime);
+    const endTime = parseCocAPIDate(season.endTime);
 
     if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) {
         throw new Error('Clash API returned invalid Gold Pass season dates.');
@@ -358,8 +370,8 @@ async function getOfficialCocEvents() {
             title: 'Gold Pass Season',
             emoji: '',
             description: 'Season dates provided by the Clash of Clans API.',
-            start_date: season.startTime,
-            end_date: season.endTime,
+            start_date: new Date(startTime).toISOString(),
+            end_date: new Date(endTime).toISOString(),
             event_type: 'gold_pass',
             source: 'coc_api',
             priority: 3
